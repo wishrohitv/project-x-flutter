@@ -1,0 +1,36 @@
+import '../../../../core/shared/utils/match_status_code.dart';
+import '../data_providers/notification_provider.dart';
+import '../models/domain/like_model.dart';
+
+class NotificationRepository {
+  final NotificationProvider _notificationProvider;
+  NotificationRepository(this._notificationProvider);
+
+  Future<List<dynamic>> getNotifications() async {
+    try {
+      final data = await _notificationProvider.getNotifications();
+      checkServerException(data);
+      final _notice = List<Map<String, dynamic>>.from(data["data"]);
+      return _notice.map((notice) => buildModel(notice)).toList();
+    } on Exception catch (_) {
+      rethrow;
+    }
+  }
+
+  dynamic buildModel(Map<String, dynamic> notice) {
+    switch (notice["type"]) {
+      case "like":
+        return LikeModel.fromMap(notice);
+      // case "mention":
+      //   return Mention
+      default:
+        return LikeModel(
+          id: 4,
+          notice: Notice(user: "sd", alert: "alert", post_id: 44),
+          created_at: DateTime.now(),
+          updated_at: DateTime.now(),
+          read_at: null,
+        );
+    }
+  }
+}

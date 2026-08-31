@@ -1,0 +1,5 @@
+package com.antelope.memer_in
+
+import io.flutter.embedding.android.FlutterActivity
+
+class MainActivity : FlutterActivity()
