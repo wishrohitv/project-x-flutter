@@ -21,7 +21,9 @@ class BottomButton extends StatelessWidget {
           icon,
           size: 30.0,
           fontWeight: FontWeight.w600,
-          color: isSelected ? Theme.of(context).primaryColor : Colors.grey,
+          color: isSelected
+              ? Theme.of(context).primaryColor
+              : Theme.of(context).hintColor,
         ),
       ),
     );

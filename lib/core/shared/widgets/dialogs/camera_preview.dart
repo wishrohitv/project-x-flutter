@@ -4,14 +4,15 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
-Future<void> launchCameraPreview(BuildContext context) async {
+Future<File?> launchCameraPreview(BuildContext context) async {
   // Obtain a list of the available cameras on the device.
   final cameras = await availableCameras();
+  if (!context.mounted || cameras.isEmpty) return null;
 
   // Get a specific camera from the list of available cameras.
   final firstCamera = cameras.first;
 
-  showDialog(
+  return showDialog<File>(
     context: context,
     builder: (context) =>
         Dialog.fullscreen(child: TakePictureScreen(camera: firstCamera)),
@@ -90,8 +91,8 @@ class TakePictureScreenState extends State<TakePictureScreen> {
             if (!context.mounted) return;
 
             // If the picture was taken, display it on a new screen.
-            await Navigator.of(context).push(
-              MaterialPageRoute<void>(
+            final selectedFile = await Navigator.of(context).push<File>(
+              MaterialPageRoute<File>(
                 builder: (context) => DisplayPictureScreen(
                   // Pass the automatically generated path to
                   // the DisplayPictureScreen widget.
@@ -99,10 +100,10 @@ class TakePictureScreenState extends State<TakePictureScreen> {
                 ),
               ),
             );
-          } catch (e) {
-            // If an error occurs, log the error to the console.
-            print(e);
-          }
+            if (selectedFile != null && context.mounted) {
+              Navigator.of(context).pop(selectedFile);
+            }
+          } catch (_) {}
         },
         child: const Icon(Icons.camera_alt),
       ),
@@ -120,9 +121,11 @@ class DisplayPictureScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Display the Picture')),
-      // The image is stored as a file on the device. Use the `Image.file`
-      // constructor with the given path to display the image.
-      body: Image.file(File(imagePath)),
+      body: Center(child: Image.file(File(imagePath))),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => Navigator.of(context).pop(File(imagePath)),
+        child: const Icon(Icons.check),
+      ),
     );
   }
 }

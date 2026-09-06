@@ -1,17 +1,23 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:memer_in/core/shared/utils/disk_media_files.dart';
+import '../../utils/disk_media_files.dart';
 
-void showFullMediaPickerDialog(BuildContext context) async {
-  showDialog(
+Future<void> showFullMediaPickerDialog(
+  BuildContext context,
+  ValueChanged<File> onSelected,
+) async {
+  await showDialog(
     context: context,
-    builder: (context) => Dialog.fullscreen(child: FullMediaUI()),
+    builder: (context) =>
+        Dialog.fullscreen(child: FullMediaUI(onSelected: onSelected)),
   );
 }
 
 class FullMediaUI extends StatefulWidget {
-  const FullMediaUI({super.key});
+  final ValueChanged<File> onSelected;
+
+  const FullMediaUI({super.key, required this.onSelected});
 
   @override
   State<FullMediaUI> createState() => _FullMediaUIState();
@@ -73,14 +79,20 @@ class _FullMediaUIState extends State<FullMediaUI> {
             ),
             children: [
               ...files.map(
-                (fl) => Container(
-                  margin: EdgeInsets.all(2.0),
-                  child: ClipRRect(
-                    borderRadius: BorderRadiusGeometry.circular(10.0),
-                    child: Image.file(
-                      fl,
-                      errorBuilder: (context, error, stackTrace) =>
-                          Icon(Icons.sms_failed_rounded),
+                (fl) => InkWell(
+                  onTap: () {
+                    widget.onSelected(fl);
+                    Navigator.pop(context);
+                  },
+                  child: Container(
+                    margin: EdgeInsets.all(2.0),
+                    child: ClipRRect(
+                      borderRadius: BorderRadiusGeometry.circular(10.0),
+                      child: Image.file(
+                        fl,
+                        errorBuilder: (context, error, stackTrace) =>
+                            Icon(Icons.sms_failed_rounded),
+                      ),
                     ),
                   ),
                 ),

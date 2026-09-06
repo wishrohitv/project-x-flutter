@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:memer_in/core/constants/config.dart';
-import 'package:memer_in/core/data/networks/api_request.dart';
-import 'package:memer_in/features/search/data/models/domain/search_type.dart';
+import '../../../../core/constants/config.dart';
+import '../../../../core/data/networks/api_request.dart';
+import '../models/domain/search_type.dart';
 
 class SearchProvider {
   final ApiRequests _apiRequests = ApiRequests();
@@ -41,5 +41,21 @@ class SearchProvider {
     } catch (e) {
       rethrow;
     }
+  }
+
+  Future<List<Map<String, dynamic>>> getTopNews() async {
+    final idsResponse = await _apiRequests.apiGetRequest(
+      'https://hacker-news.firebaseio.com/v0/topstories.json',
+    );
+    final ids = List<int>.from(jsonDecode(idsResponse.body) as List);
+    final stories = await Future.wait(
+      ids.take(3).map((id) async {
+        final response = await _apiRequests.apiGetRequest(
+          'https://hacker-news.firebaseio.com/v0/item/$id.json',
+        );
+        return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+      }),
+    );
+    return stories;
   }
 }

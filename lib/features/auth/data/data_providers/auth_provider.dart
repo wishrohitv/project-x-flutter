@@ -1,30 +1,30 @@
 import 'dart:convert';
 
-import 'package:flutter/cupertino.dart';
-
 import '../../../../core/constants/config.dart';
 import '../../../../core/data/networks/api_request.dart';
-import '../../../../core/shared/utils/app_errors.dart';
+import '../../../../core/data/local_provider/local_storage_provider.dart';
 
 class AuthProvider {
   final ApiRequests _apiRequests = ApiRequests();
 
-  Future<Map<dynamic, dynamic>> login(String email, String password) async {
+  Future<Map<String, dynamic>> login(
+    String username,
+    String password,
+  ) async {
     final res = await _apiRequests.apiPostRequest(
       "${Config.BaseApiString}/auth/login",
-      body: {"email": email, "password": password},
+      body: {"username": username, "password": password},
     );
-    final data = jsonDecode(res.body);
-    return data;
+    return _decodeResponse(res);
   }
 
-  Future<Map<dynamic, dynamic>> signup(
+  Future<Map<String, dynamic>> signup({
     String? name,
-    String username,
-    String email,
-    String password1,
-    String password2,
-  ) async {
+    required String username,
+    required String email,
+    required String password1,
+    required String password2,
+  }) async {
     final res = await _apiRequests.apiPostRequest(
       "${Config.BaseApiString}/auth/signup",
       body: {
@@ -35,23 +35,58 @@ class AuthProvider {
         "password_2": password2,
       },
     );
-
-    if (res.statusCode == 200) {}
-    final data = jsonDecode(res.body);
-    return data;
+    return _decodeResponse(res);
   }
 
-  Future<Map<dynamic, dynamic>> getCurrentUser(String accessToken) async {
+  Future<Map<String, dynamic>> getCurrentUser(String accessToken) async {
+    
     final res = await _apiRequests.apiGetRequest(
       "${Config.BaseApiString}/auth/c/user",
-      headers: <String, String>{'Authorization': "Bearer $accessToken"},
+      headers: {'Authorization': "Bearer $accessToken"},
     );
+    return _decodeResponse(res);
+  }
 
-    if (res.statusCode == 401) {
-      throw UnAuthorizedError();
+  Future<Map<String, dynamic>> generateOtp(Map<String, dynamic> userIdOrUsername) async {
+    final res = await _apiRequests.apiPostRequest(
+      "${Config.BaseApiString}/auth/otp/generate",
+      body: userIdOrUsername,
+    );
+    return _decodeResponse(res);
+  }
+
+  Future<Map<String, dynamic>> verifyOtp(Map<String, dynamic> userIdOrUsername, String otp) async {
+    final res = await _apiRequests.apiPostRequest(
+      "${Config.BaseApiString}/auth/otp/verify",
+      body: {...userIdOrUsername, "otp": otp},
+    );
+    return _decodeResponse(res);
+  }
+
+  Future<Map<String, dynamic>> logout(bool allDevices) async {
+    final res = await _apiRequests.apiPostRequest(
+      "${Config.BaseApiString}/auth/logout?all_device=${allDevices ? 'true' : 'false'}",
+      headers: {'x-refresh-token': LocalStorageProvider.getRefreshToken ?? ''},
+    );
+    return _decodeResponse(res);
+  }
+
+  Map<String, dynamic> _decodeResponse(dynamic response) {
+    final body = response.body.trim();
+    if (body.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(body);
+        if (decoded is Map<String, dynamic>) return decoded;
+      } on FormatException {
+        // Fall through and expose a typed API error below.
+      }
     }
-    final data = jsonDecode(res.body);
-    debugPrint(data.toString());
-    return data;
+
+    final statusCode = response.statusCode as int;
+    return {
+      "code": statusCode >= 400 ? statusCode : 500,
+      "error": "InvalidResponse",
+      "description": "The server returned an invalid response",
+    };
   }
 }

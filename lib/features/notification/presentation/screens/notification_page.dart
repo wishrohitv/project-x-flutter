@@ -1,8 +1,8 @@
+import 'package:enefty_icons/enefty_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../bloc/notification_bloc.dart';
+import '../bloc/notification_bloc.dart';
 import '../../data/models/domain/like_model.dart';
-import '../widgets/notification_follow_widget.dart';
 import '../widgets/notification_like_widget.dart';
 import '../widgets/notification_mention_widget.dart';
 import '../widgets/notification_reply_widget.dart';
@@ -50,11 +50,82 @@ class _NotificationPageState extends State<NotificationPage>
       body: SafeArea(
         child: BlocBuilder<NotificationBloc, NotificationState>(
           builder: (context, state) {
-            print(state);
             if (state is NotificationSuccessState) {
-              final notic = state.notifications;
-              return NotificationLikeWidget(
-                likeModel: notic.first as LikeModel,
+              final notifications = state.notifications;
+              return Column(
+                children: [
+                  SizedBox(
+                    height: 30.0,
+                    child: TabBar(
+                      labelStyle: Theme.of(context).textTheme.labelLarge,
+                      indicatorColor: Theme.of(context).primaryColor,
+                      labelColor: Theme.of(context).primaryColor,
+                      unselectedLabelColor: Theme.of(context).hintColor,
+                      controller: _tabController,
+                      tabs: const [
+                        Tab(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(EneftyIcons.element_4_outline, size: 18),
+                              SizedBox(width: 6),
+                              Text("All"),
+                            ],
+                          ),
+                        ),
+                        Tab(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(EneftyIcons.user_outline, size: 18),
+                              SizedBox(width: 6),
+                              Text("Mention"),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        // All tab - show all notifications
+                        ListView.builder(
+                          itemCount: notifications.length,
+                          itemBuilder: (context, index) {
+                            final notification = notifications[index];
+                            if (notification is LikeModel) {
+                              return NotificationLikeWidget(
+                                likeModel: notification,
+                              );
+                            }
+                            return NotificationReplyWidget(isRead: true);
+                          },
+                        ),
+                        // Mention tab - filtered notifications
+                        ListView(
+                          children: [
+                            NotificationMentionWidget(isRead: false),
+                            NotificationMentionWidget(isRead: true),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            }
+            if (state is NotificationFailureState) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    state.message,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                ),
               );
             }
             return RefreshIndicator(
@@ -77,17 +148,14 @@ class _NotificationPageState extends State<NotificationPage>
                       ],
                     ),
                   ),
-
                   Expanded(
-                    child: ListView(
+                    child: TabBarView(
+                      controller: _tabController,
                       children: [
-                        NotificationReplyWidget(isRead: true),
-                        NotificationMentionWidget(isRead: false),
-                        // NotificationLikeWidget(isRead: false),
-                        // NotificationLikeWidget(isRead: true),
-                        // NotificationLikeWidget(isRead: true),
-                        NotificationFollowWidget(isRead: true),
-                        NotificationFollowWidget(isRead: false),
+                        // All tab - placeholder
+                        Center(child: Text("Loading notifications...")),
+                        // Mention tab - placeholder
+                        Center(child: Text("No mentions yet")),
                       ],
                     ),
                   ),

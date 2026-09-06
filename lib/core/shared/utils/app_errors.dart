@@ -1,3 +1,5 @@
+import '../model/server_response_model.dart';
+
 class AppErrors<T> extends Error {
   final String error;
   final T? data;
@@ -8,36 +10,52 @@ class AppErrors<T> extends Error {
   String toString() => '$runtimeType: $error';
 }
 
+String errorMessage(Object error) {
+  if (error is AppErrors) return error.error;
+  return error.toString();
+}
+
+String _description(ServerResponseModel? response, String fallback) {
+  return response?.description.trim().isNotEmpty == true
+      ? response!.description
+      : fallback;
+}
+
 class InternetConnectionError extends AppErrors<void> {
   InternetConnectionError() : super('No internet connection found');
 }
 
-class BadRequestError extends AppErrors<Map<String, dynamic>> {
-  BadRequestError(Map<String, dynamic> message)
-    : super('Bad request error', message);
+class BadRequestError extends AppErrors<ServerResponseModel> {
+  BadRequestError(ServerResponseModel message)
+    : super(_description(message, 'Bad request error'), message);
 }
 
-class UnAuthorizedError extends AppErrors<void> {
-  UnAuthorizedError() : super('Unauthorized error');
+class UnAuthorizedError extends AppErrors<ServerResponseModel> {
+  UnAuthorizedError([ServerResponseModel? message])
+    : super(_description(message, 'Unauthorized error'), message);
 }
 
-class ForbiddenError extends AppErrors<Map<String, dynamic>> {
-  ForbiddenError(Map<String, dynamic> message)
-    : super('Access revoked', message);
+class ForbiddenError extends AppErrors<ServerResponseModel> {
+  ForbiddenError(ServerResponseModel message)
+    : super(_description(message, 'Access revoked'), message);
 }
 
-class ResourceNotFoundError extends AppErrors<void> {
-  ResourceNotFoundError() : super('Resource not found');
+class ResourceNotFoundError extends AppErrors<ServerResponseModel> {
+  ResourceNotFoundError([ServerResponseModel? message])
+    : super(_description(message, 'Resource not found'), message);
 }
 
-class RateLimitError extends AppErrors<void> {
-  RateLimitError() : super('Limit exceeded');
+class RateLimitError extends AppErrors<ServerResponseModel> {
+  RateLimitError([ServerResponseModel? message])
+    : super(_description(message, 'Limit exceeded'), message);
 }
 
-class InternalServerError extends AppErrors<void> {
-  InternalServerError() : super('Server error');
+class InternalServerError extends AppErrors<ServerResponseModel> {
+  InternalServerError([ServerResponseModel? message])
+    : super(_description(message, 'Server error'), message);
 }
 
-class UnhandledError extends AppErrors<void> {
-  UnhandledError() : super('Unhandled error');
+class UnhandledError extends AppErrors<ServerResponseModel> {
+  UnhandledError([ServerResponseModel? message])
+    : super(_description(message, 'Unhandled error'), message);
 }

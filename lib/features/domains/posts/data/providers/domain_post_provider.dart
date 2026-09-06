@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
+
 import '../../../../../core/constants/config.dart';
 import '../../../../../core/data/networks/api_request.dart';
 import '../../../../../core/shared/utils/app_errors.dart';
@@ -11,7 +13,7 @@ class DomainPostProvider {
     final res = await _apiRequests.apiPostRequest(
       "${Config.BaseApiString}/posts/$postId/like",
     );
-    print(res.body);
+    debugPrint(res.body.toString());
     if (res.statusCode == 401) {
       throw UnAuthorizedError();
     }
@@ -22,7 +24,7 @@ class DomainPostProvider {
     final res = await _apiRequests.apiPostRequest(
       "${Config.BaseApiString}/posts/$postId/bookmark",
     );
-    print(res.body);
+    debugPrint(res.body.toString());
     if (res.statusCode == 401) {
       throw UnAuthorizedError();
     }
@@ -33,7 +35,7 @@ class DomainPostProvider {
     final res = await _apiRequests.apiPostRequest(
       "${Config.BaseApiString}/posts/$postId/repost",
     );
-    print(res.body);
+    debugPrint(res.body.toString());
     if (res.statusCode == 401) {
       throw UnAuthorizedError();
     }

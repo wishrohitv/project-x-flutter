@@ -6,7 +6,8 @@ import 'package:flutter/foundation.dart';
 class PostModel {
   final int post_id;
   final String? text;
-  final List<String>? replaying_to;
+  final List<String>? replying_to;
+  final List<String>? tags;
   final String? post_media_url;
   final bool is_liked;
   final int like_count;
@@ -19,12 +20,42 @@ class PostModel {
   final bool visibility;
   final String? file_type;
   final String? file_extension;
+  final String? age_rating;
+  final int? category;
+  final bool is_template;
+  final bool is_deleted;
   final User user;
+
+  List<String>? get replaying_to => replying_to;
+
+  static List<String>? _parseStringList(dynamic value) {
+    if (value == null) return null;
+    if (value is List) return value.map((item) => item.toString()).toList();
+    if (value is String) {
+      final normalized = value.trim();
+      if (normalized.isEmpty) return const [];
+      try {
+        final decoded = json.decode(normalized);
+        if (decoded is List) {
+          return decoded.map((item) => item.toString()).toList();
+        }
+      } on FormatException {
+        return normalized
+            .split(',')
+            .map((item) => item.trim())
+            .where((item) => item.isNotEmpty)
+            .toList();
+      }
+      return [normalized];
+    }
+    return [value.toString()];
+  }
 
   PostModel({
     required this.post_id,
     required this.text,
-    required this.replaying_to,
+    required this.replying_to,
+    required this.tags,
     required this.post_media_url,
     required this.is_liked,
     required this.like_count,
@@ -36,6 +67,10 @@ class PostModel {
     required this.visibility,
     required this.file_type,
     required this.file_extension,
+    required this.age_rating,
+    required this.category,
+    required this.is_template,
+    required this.is_deleted,
     required this.user,
     required this.replies_count,
   });
@@ -43,7 +78,8 @@ class PostModel {
   PostModel copyWith({
     int? post_id,
     String? text,
-    List<String>? replaying_to,
+    List<String>? replying_to,
+    List<String>? tags,
     String? post_media_url,
     bool? is_liked,
     int? like_count,
@@ -55,12 +91,17 @@ class PostModel {
     bool? visibility,
     String? file_type,
     String? file_extension,
+    String? age_rating,
+    int? category,
+    bool? is_template,
+    bool? is_deleted,
     User? user,
   }) {
     return PostModel(
       post_id: post_id ?? this.post_id,
       text: text ?? this.text,
-      replaying_to: replaying_to ?? this.replaying_to,
+      replying_to: replying_to ?? this.replying_to,
+      tags: tags ?? this.tags,
       post_media_url: post_media_url ?? this.post_media_url,
       is_liked: is_liked ?? this.is_liked,
       like_count: like_count ?? this.like_count,
@@ -72,6 +113,10 @@ class PostModel {
       visibility: visibility ?? this.visibility,
       file_type: file_type ?? this.file_type,
       file_extension: file_extension ?? this.file_extension,
+      age_rating: age_rating ?? this.age_rating,
+      category: category ?? this.category,
+      is_template: is_template ?? this.is_template,
+      is_deleted: is_deleted ?? this.is_deleted,
       user: user ?? this.user,
       replies_count: replies_count,
     );
@@ -81,7 +126,8 @@ class PostModel {
     return <String, dynamic>{
       'post_id': post_id,
       'text': text,
-      'replaying_to': replaying_to,
+      'replying_to': replying_to,
+      'tags': tags,
       'post_media_url': post_media_url,
       'is_liked': is_liked,
       'like_count': like_count,
@@ -93,35 +139,43 @@ class PostModel {
       'visibility': visibility,
       'file_type': file_type,
       'file_extension': file_extension,
+      'age_rating': age_rating,
+      'category': category,
+      'is_template': is_template,
+      'is_deleted': is_deleted,
       'user': user.toMap(),
     };
   }
 
   factory PostModel.fromMap(Map<String, dynamic> map) {
+    final postMap = map['post'] is Map
+        ? Map<String, dynamic>.from(map['post'] as Map)
+        : Map<String, dynamic>.from(map);
+    if (map['user'] != null && postMap['user'] == null) {
+      postMap['user'] = map['user'];
+    }
     return PostModel(
-      post_id: map['post_id'] as int,
-      text: map['text'] != null ? map['text'] as String : null,
-      replaying_to: map['replaying_to'] != null
-          ? List<String>.from((map['replaying_to']) as List<String>)
-          : null,
-      post_media_url: map['post_media_url'] != null
-          ? map['post_media_url'] as String
-          : null,
-      is_liked: map['is_liked'] as bool,
-      like_count: map['like_count'] as int,
-      is_bookmarked: map['is_bookmarked'] as bool,
-      bookmark_count: map['bookmark_count'] as int,
-      is_reposted: map['is_reposted'] as bool,
-      repost_count: map['repost_count'] as int,
-      // Backend is sending created_at in UTC timezone, so we need to convert it to local timezone.
-      created_at: DateTime.parse(map['created_at']).toLocal(),
-      visibility: map['visibility'] as bool,
-      file_type: map['file_type'] != null ? map['file_type'] as String : null,
-      file_extension: map['file_extension'] != null
-          ? map['file_extension'] as String
-          : null,
-      user: User.fromMap(map['user'] as Map<String, dynamic>),
-      replies_count: map['replies_count'] as int,
+      post_id: postMap['post_id'] as int,
+      text: postMap['text'] as String?,
+      replying_to: _parseStringList(postMap['replying_to']),
+      tags: _parseStringList(postMap['tags']),
+      post_media_url: postMap['post_media_url'] as String?,
+      is_liked: postMap['is_liked'] as bool? ?? false,
+      like_count: postMap['like_count'] as int? ?? 0,
+      is_bookmarked: postMap['is_bookmarked'] as bool? ?? false,
+      bookmark_count: postMap['bookmark_count'] as int? ?? 0,
+      is_reposted: postMap['is_reposted'] as bool? ?? false,
+      repost_count: postMap['repost_count'] as int? ?? 0,
+      created_at: DateTime.parse(postMap['created_at'] as String).toLocal(),
+      visibility: postMap['visibility'] as bool? ?? true,
+      file_type: postMap['file_type'] as String?,
+      file_extension: postMap['file_extension'] as String?,
+      age_rating: postMap['age_rating'] as String?,
+      category: postMap['category'] as int?,
+      is_template: postMap['is_template'] as bool? ?? false,
+      is_deleted: postMap['is_deleted'] as bool? ?? false,
+      user: User.fromMap(postMap['user'] as Map<String, dynamic>),
+      replies_count: postMap['replies_count'] as int? ?? 0,
     );
   }
 
@@ -132,7 +186,7 @@ class PostModel {
 
   @override
   String toString() {
-    return 'PostModel(post_id: $post_id, text: $text, replaying_to: $replaying_to, post_media_url: $post_media_url, is_liked: $is_liked, like_count: $like_count, is_bookmarked: $is_bookmarked, bookmark_count: $bookmark_count, is_reposted: $is_reposted, repost_count: $repost_count, created_at: $created_at, visibility: $visibility, file_type: $file_type, file_extension: $file_extension, user: $user)';
+    return 'PostModel(post_id: $post_id, text: $text, replying_to: $replying_to, tags: $tags, post_media_url: $post_media_url, is_liked: $is_liked, like_count: $like_count, is_bookmarked: $is_bookmarked, bookmark_count: $bookmark_count, is_reposted: $is_reposted, repost_count: $repost_count, replies_count: $replies_count, created_at: $created_at, visibility: $visibility, file_type: $file_type, file_extension: $file_extension, age_rating: $age_rating, category: $category, is_template: $is_template, is_deleted: $is_deleted, user: $user)';
   }
 
   @override
@@ -141,7 +195,8 @@ class PostModel {
 
     return other.post_id == post_id &&
         other.text == text &&
-        listEquals(other.replaying_to, replaying_to) &&
+        listEquals(other.replying_to, replying_to) &&
+        listEquals(other.tags, tags) &&
         other.post_media_url == post_media_url &&
         other.is_liked == is_liked &&
         other.like_count == like_count &&
@@ -153,14 +208,19 @@ class PostModel {
         other.visibility == visibility &&
         other.file_type == file_type &&
         other.file_extension == file_extension &&
-        other.user == user;
+        other.user == user &&
+        other.age_rating == age_rating &&
+        other.category == category &&
+        other.is_template == is_template &&
+        other.is_deleted == is_deleted;
   }
 
   @override
   int get hashCode {
     return post_id.hashCode ^
         text.hashCode ^
-        replaying_to.hashCode ^
+        replying_to.hashCode ^
+        tags.hashCode ^
         post_media_url.hashCode ^
         is_liked.hashCode ^
         like_count.hashCode ^
@@ -172,7 +232,11 @@ class PostModel {
         visibility.hashCode ^
         file_type.hashCode ^
         file_extension.hashCode ^
-        user.hashCode;
+        user.hashCode ^
+        age_rating.hashCode ^
+        category.hashCode ^
+        is_template.hashCode ^
+        is_deleted.hashCode;
   }
 }
 
@@ -205,10 +269,10 @@ class User {
 
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
-      'userId': userId,
+      'user_id': userId,
       'username': username,
       'name': name,
-      'profileImgUrl': profileImgUrl,
+      'profile_img_url': profileImgUrl,
     };
   }
 
@@ -217,7 +281,7 @@ class User {
       userId: map['user_id'] as int,
       username: map['username'] as String,
       name: map['name'] != null ? map['name'] as String : null,
-      profileImgUrl: map['profile_img_url'] as String,
+      profileImgUrl: map['profile_img_url'] as String? ?? '',
     );
   }
 

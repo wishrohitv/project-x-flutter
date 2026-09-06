@@ -1,22 +1,26 @@
-import 'package:flutter/material.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:enefty_icons/enefty_icons.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../../../features/domains/posts/like/bloc/like_bloc.dart';
+
+import '../../../../core/router/routes.dart';
+import '../../../../features/domains/posts/bloc/domain_post_bloc.dart';
+import '../../../themes/app_colors.dart';
 import '../../model/post_model.dart';
 import '../../utils/format_date.dart';
 import '../dialogs/post_option_sheet.dart';
 import '../dialogs/repost_bottom_sheet.dart';
 import '../dialogs/share_bottom_sheet.dart';
-import 'components/post_widget_button.dart';
-import '../../../themes/app_colors.dart';
-import '../../../../features/profile/presentation/screens/profile_screen.dart';
-
 import 'components/post_media_widget.dart';
+import 'components/post_widget_button.dart';
 
 class PostWidget extends StatefulWidget {
   final PostModel postModel;
   final Function(PostModel postModel) onClick;
+
   const PostWidget({super.key, required this.postModel, required this.onClick});
 
   @override
@@ -35,233 +39,123 @@ class _PostWidgetState extends State<PostWidget>
 
   @override
   void dispose() {
-    super.dispose();
     _animationController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        widget.onClick(widget.postModel);
-      },
+      onTap: () => widget.onClick(widget.postModel),
       child: Container(
-        padding: EdgeInsets.all(4.0),
-        margin: EdgeInsets.all(8.0),
-        constraints: BoxConstraints(maxHeight: 400.0),
+        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
               width: 0.4,
-              color: Theme.of(context).primaryColor.withAlpha(120),
+              color: Theme.of(context).dividerColor,
             ),
           ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Avatar column
-            SizedBox(
-              height: 40.0,
-              child: GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ProfileScreen(
-                        widget.postModel.user.username,
-                        name: widget.postModel.user.name,
-                        profile_img_url: widget.postModel.user.profileImgUrl,
-                      ),
-                    ),
-                  );
-                },
-                child: CircleAvatar(
-                  backgroundColor: Colors.transparent,
-                  backgroundImage: CachedNetworkImageProvider(
-                    widget.postModel.user.profileImgUrl,
-                  ),
+            // User Avatar
+            GestureDetector(
+              onTap: () =>
+                  context.push(Routes.profile(widget.postModel.user.username)),
+              child: CircleAvatar(
+                radius: 20,
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHigh,
+                backgroundImage: CachedNetworkImageProvider(
+                  widget.postModel.user.profileImgUrl,
                 ),
               ),
             ),
-            // Content Column
-            Flexible(
+            const SizedBox(width: 10),
+
+            // Post Content
+            Expanded(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Header
-                  SizedBox(
-                    width: double.infinity,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        SizedBox(width: 8.0),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => ProfileScreen(
-                                  widget.postModel.user.username,
-                                  name: widget.postModel.user.name,
-                                  profile_img_url:
-                                      widget.postModel.user.profileImgUrl,
-                                ),
-                              ),
-                            );
-                          },
+                  // User Header Row
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => context.push(
+                            Routes.profile(widget.postModel.user.username),
+                          ),
                           child: Column(
-                            mainAxisAlignment: MainAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 "@${widget.postModel.user.username}",
-                                style: Theme.of(context).textTheme.titleMedium,
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              // Currently backend don'nt send name, so this is hidden for now. Will be shown when backend starts sending name.
                               if (widget.postModel.user.name != null)
                                 Text(
-                                  widget.postModel.user.name.toString(),
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.labelMedium,
+                                  widget.postModel.user.name!,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                             ],
                           ),
                         ),
-                        Spacer(),
-                        Flexible(
-                          child: Text(
-                            formatDate(widget.postModel.created_at),
-                            style: Theme.of(context).textTheme.labelMedium,
-                            maxLines: 1,
-                            softWrap: true,
-                            overflow: TextOverflow.fade,
-                          ),
+                      ),
+                      Text(
+                        formatDate(widget.postModel.created_at),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).hintColor,
                         ),
-
-                        IconButton(
-                          onPressed: () => showPostOptionSheet(context),
-                          icon: Icon(
-                            Icons.more_vert_outlined,
-                            color: AppColors.grayColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Replying to
-                  // Body
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: 2.0,
-                      top: 2.0,
-                      right: 2.0,
-                    ),
-                    child: widget.postModel.text != null
-                        ? Align(
-                            alignment: AlignmentGeometry.topStart,
-                            child: Text(
-                              textAlign: TextAlign.left,
-                              widget.postModel.text.toString(),
-                              style: Theme.of(context).textTheme.bodyLarge,
-                            ),
-                          )
-                        : Container(),
-                  ),
-                  // Media
-                  widget.postModel.post_media_url != null &&
-                          widget.postModel.file_type != null
-                      ? Flexible(
-                          child: PostMediaWidget(
-                            mediaUrl: widget.postModel.post_media_url!,
-                            mediaType: widget.postModel.file_type!,
-                          ),
-                        )
-                      : Container(),
-                  // Buttons
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // Like buttton
-                      BlocConsumer<LikeBloc, LikeState>(
-                        listener: (context, state) {
-                          if (state is LikeFailureState) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text("Login please")),
-                            );
-                          }
-                        },
-                        buildWhen: (previous, current) {
-                          if (current is LikeSuccessState) {
-                            if (current.postId == widget.postModel.post_id) {
-                              return true;
-                            }
-                          }
-                          return false;
-                        },
-
-                        builder: (context, state) {
-                          if (state is LikeSuccessState) {
-                            return PostWidgetButton(
-                              isTrue: state.isLiked,
-                              counts: updateCount(
-                                widget.postModel.is_liked,
-                                state.isLiked,
-                                widget.postModel.like_count,
-                              ),
-                              onPressed: (isTrue) {
-                                context.read<LikeBloc>().add(
-                                  LikeRequestedEvent(widget.postModel.post_id),
-                                );
-                              },
-                              icon: LucideIcons.heart,
-                              fillIcon: Icons.favorite,
-                            );
-                          }
-                          return PostWidgetButton(
-                            isTrue: widget.postModel.is_liked,
-                            counts: widget.postModel.like_count,
-                            onPressed: (isTrue) {
-                              context.read<LikeBloc>().add(
-                                LikeRequestedEvent(widget.postModel.post_id),
-                              );
-                            },
-                            icon: LucideIcons.heart,
-                            fillIcon: Icons.favorite,
-                          );
-                        },
                       ),
-
-                      PostWidgetButton(
-                        isTrue: widget.postModel.is_reposted,
-                        counts: widget.postModel.repost_count,
-                        onPressed: (isTrue) {
-                          showRepostOption(context);
-                        },
-                        icon: LucideIcons.repeat,
-                        fillIcon: LucideIcons.repeat,
-                      ),
-                      PostWidgetButton(
-                        isTrue: false,
-                        counts: widget.postModel.replies_count,
-                        onPressed: (isTrue) {},
-                        icon: LucideIcons.messageCircle,
-                        fillIcon: LucideIcons.messageCircle,
-                      ),
-                      PostWidgetButton(
-                        isTrue: widget.postModel.is_bookmarked,
-                        counts: widget.postModel.bookmark_count,
-                        onPressed: (isTrue) {},
-                        icon: LucideIcons.bookmark,
-                        fillIcon: LucideIcons.bookmarkCheck,
-                      ),
-
                       IconButton(
-                        onPressed: () =>
-                            showShareOption(context, _animationController),
-                        icon: Icon(LucideIcons.share2),
+                        onPressed: () => showPostOptionSheet(context),
+                        icon: const Icon(Icons.more_vert_outlined),
+                        color: AppColors.grayColor,
+                        iconSize: 18,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 6),
+
+                  // Collapsible Body Text with #hashtag & @mention parsing
+                  if (widget.postModel.text != null &&
+                      widget.postModel.text!.isNotEmpty)
+                    _ExpandableParsedText(
+                      text: widget.postModel.text!,
+                      characterLimit: 200,
+                    ),
+
+                  // Media Attachment
+                  if (widget.postModel.post_media_url != null &&
+                      widget.postModel.file_type != null) ...[
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: PostMediaWidget(
+                        mediaUrl: widget.postModel.post_media_url!,
+                        mediaType: widget.postModel.file_type!,
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: 8),
+
+                  // Actions Toolbar
+                  _ActionRow(
+                    postModel: widget.postModel,
+                    animationController: _animationController,
                   ),
                 ],
               ),
@@ -271,18 +165,237 @@ class _PostWidgetState extends State<PostWidget>
       ),
     );
   }
+}
 
-  int updateCount(bool existingState, bool currentState, int existingCount) {
-    int count = existingCount;
-    if (existingState) {
-      if (!currentState) {
-        count--;
-      }
-    } else {
-      if (currentState) {
-        count++;
-      }
+/// Parses text for hashtags/mentions and truncates long posts with a "See more" button
+class _ExpandableParsedText extends StatefulWidget {
+  final String text;
+  final int characterLimit;
+
+  const _ExpandableParsedText({required this.text, this.characterLimit = 200});
+
+  @override
+  State<_ExpandableParsedText> createState() => _ExpandableParsedTextState();
+}
+
+class _ExpandableParsedTextState extends State<_ExpandableParsedText> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final defaultStyle = Theme.of(context).textTheme.bodyMedium;
+    final primaryColor = Theme.of(context).primaryColor;
+
+    final highlightStyle = defaultStyle?.copyWith(
+      color: primaryColor,
+      fontWeight: FontWeight.w700,
+    );
+
+    final actionTextStyle = defaultStyle?.copyWith(
+      color: primaryColor,
+      fontWeight: FontWeight.bold,
+    );
+
+    final bool isOverLimit = widget.text.length > widget.characterLimit;
+    final String displayText = (_isExpanded || !isOverLimit)
+        ? widget.text
+        : '${widget.text.substring(0, widget.characterLimit)}... ';
+
+    final RegExp regex = RegExp(r'([#@][\w_]+)');
+    final List<InlineSpan> spans = [];
+
+    displayText.splitMapJoin(
+      regex,
+      onMatch: (Match match) {
+        final matchText = match[0]!;
+        spans.add(
+          TextSpan(
+            text: matchText,
+            style: highlightStyle,
+            recognizer: TapGestureRecognizer()
+              ..onTap = () {
+                if (matchText.startsWith('@')) {
+                  final username = matchText.substring(1);
+                  context.push(Routes.profile(username));
+                } else if (matchText.startsWith('#')) {
+                  // Option: Navigate to hashtag route
+                }
+              },
+          ),
+        );
+        return '';
+      },
+      onNonMatch: (String nonMatch) {
+        spans.add(TextSpan(text: nonMatch, style: defaultStyle));
+        return '';
+      },
+    );
+
+    // Append "See more" / "Show less" button if text exceeds limit
+    if (isOverLimit) {
+      spans.add(
+        TextSpan(
+          text: _isExpanded ? ' Show less' : 'See more',
+          style: actionTextStyle,
+          recognizer: TapGestureRecognizer()
+            ..onTap = () {
+              setState(() {
+                _isExpanded = !_isExpanded;
+              });
+            },
+        ),
+      );
     }
-    return count;
+
+    return RichText(text: TextSpan(children: spans));
+  }
+}
+
+/// Action Row using modern Enefty Icons
+class _ActionRow extends StatelessWidget {
+  final PostModel postModel;
+  final AnimationController animationController;
+
+  const _ActionRow({
+    required this.postModel,
+    required this.animationController,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        // Like Button (Updated to Enefty Heart icons)
+        BlocConsumer<DomainPostBloc, DomainPostState>(
+          listener: (context, state) {
+            //   if (state is LikeFailureState) {
+            //     ScaffoldMessenger.of(context).showSnackBar(
+            //       const SnackBar(content: Text("Please log in to like posts")),
+            //     );
+            //   }
+          },
+          buildWhen: (previous, current) =>
+              current.likedPostId == postModel.post_id,
+          builder: (context, state) {
+            final isLiked = state.likedPostId == postModel.post_id
+                ? state.isPostLiked
+                : postModel.is_liked;
+
+            final count = state.likedPostId == postModel.post_id
+                ? _calculateCount(
+                    initialState: postModel.is_liked,
+                    newState: state.isPostLiked,
+                    initialCount: postModel.like_count,
+                  )
+                : postModel.like_count;
+
+            return PostWidgetButton(
+              isTrue: isLiked,
+              counts: count,
+              onPressed: (_) => context.read<DomainPostBloc>().add(
+                DomainPostLikeRequested(postModel.post_id),
+              ),
+              icon: EneftyIcons.heart_outline,
+              fillIcon: EneftyIcons.heart_bold,
+            );
+          },
+        ),
+
+        // Repost Button
+        BlocBuilder<DomainPostBloc, DomainPostState>(
+          buildWhen: (prev, curr) => curr.repostedPostId == postModel.post_id,
+          builder: (context, state) {
+            final isReposted = state.repostedPostId == postModel.post_id
+                ? state.isPostReposted
+                : postModel.is_reposted;
+
+            final count = state.repostedPostId == postModel.post_id
+                ? _calculateCount(
+                    initialState: postModel.is_reposted,
+                    newState: state.isPostReposted,
+                    initialCount: postModel.repost_count,
+                  )
+                : postModel.repost_count;
+
+            return PostWidgetButton(
+              isTrue: isReposted,
+              counts: count,
+              onPressed: (_) {
+                showRepostOption(
+                  context,
+                  isReposted: isReposted,
+                  repostClick: () {
+                    context.read<DomainPostBloc>().add(
+                      DomainPostRepostRequested(postModel.post_id),
+                    );
+                  },
+                  quoteClick: () {},
+                );
+              },
+              icon: EneftyIcons.repeat_outline,
+              fillIcon: EneftyIcons.repeat_bold,
+            );
+          },
+        ),
+
+        // Reply / Comment Button (Updated to Enefty Messages icon)
+        PostWidgetButton(
+          isTrue: false,
+          counts: postModel.replies_count,
+          onPressed: (_) {},
+          icon: EneftyIcons.messages_2_outline,
+          fillIcon: EneftyIcons.messages_2_bold,
+        ),
+
+        // Bookmark Button
+        BlocBuilder<DomainPostBloc, DomainPostState>(
+          buildWhen: (prev, curr) => curr.bookmarkedPostId == postModel.post_id,
+          builder: (context, state) {
+            final isBookmarked = state.bookmarkedPostId == postModel.post_id
+                ? state.isPostBookmarked
+                : postModel.is_bookmarked;
+
+            final count = state.bookmarkedPostId == postModel.post_id
+                ? _calculateCount(
+                    initialState: postModel.is_bookmarked,
+                    newState: state.isPostBookmarked,
+                    initialCount: postModel.bookmark_count,
+                  )
+                : postModel.bookmark_count;
+
+            return PostWidgetButton(
+              isTrue: isBookmarked,
+              counts: count,
+              onPressed: (_) => context.read<DomainPostBloc>().add(
+                DomainPostBookmarkRequested(postModel.post_id),
+              ),
+              icon: EneftyIcons.bookmark_2_outline,
+              fillIcon: EneftyIcons.bookmark_2_bold,
+            );
+          },
+        ),
+
+        // Share Button
+        IconButton(
+          onPressed: () => showShareOption(context),
+          icon: Icon(LucideIcons.share2600),
+          iconSize: 18,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(),
+        ),
+      ],
+    );
+  }
+
+  int _calculateCount({
+    required bool initialState,
+    required bool newState,
+    required int initialCount,
+  }) {
+    if (initialState == newState) return initialCount;
+    return newState
+        ? initialCount + 1
+        : (initialCount > 0 ? initialCount - 1 : 0);
   }
 }

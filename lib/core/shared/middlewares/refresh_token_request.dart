@@ -7,13 +7,19 @@ Future<T> withTokenRefresh<T>(
   ApiFunction<T> apiCall, {
   required Future Function() refreshTokenApiCall,
 }) async {
-  try {
-    return await apiCall();
-  } on UnAuthorizedError catch (_) {
-    // Check if it's a 401 unauthorized error
-    await refreshTokenApiCall();
+  const maxRefreshAttempts = 1;
+  var refreshAttempts = 0;
 
-    // Retry the original API call with new token
-    return await apiCall();
+  while (true) {
+    try {
+      return await apiCall();
+    } on UnAuthorizedError {
+      if (refreshAttempts >= maxRefreshAttempts) {
+        rethrow;
+      }
+
+      refreshAttempts++;
+      await refreshTokenApiCall();
+    }
   }
 }

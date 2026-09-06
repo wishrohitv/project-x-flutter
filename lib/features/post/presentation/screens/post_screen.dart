@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/shared/model/post_model.dart';
 import '../widgets/post_layout.dart';
+import '../widgets/sticky_reply_bar.dart';
 
 class PostScreen extends StatefulWidget {
   final PostModel postModel;
@@ -22,6 +23,10 @@ class _PostScreenState extends State<PostScreen> {
           padding: const EdgeInsets.all(8.0),
           children: [PostLayout(postModel: widget.postModel)],
         ),
+      ),
+      bottomNavigationBar: StickyPostReplyBar(
+        postModel: widget.postModel,
+        onSendReply: (text, imageFile) {},
       ),
     );
   }

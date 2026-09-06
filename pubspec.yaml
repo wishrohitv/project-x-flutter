@@ -53,6 +53,7 @@ dependencies:
   firebase_core: ^4.11.0
   firebase_messaging: ^16.4.1
   flutter_local_notifications: ^22.0.1
+  enefty_icons: ^1.0.10
 
 dev_dependencies:
   flutter_test:
@@ -94,7 +95,7 @@ flutter:
   # list giving the asset and other descriptors for the font. For
   # example:
   fonts:
-    - family: Schyler
+    - family: Epilogue
       fonts:
         - asset: assets/fonts/Epilogue-Regular.ttf
   #       - asset: fonts/Schyler-Italic.ttf

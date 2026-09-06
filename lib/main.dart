@@ -1,48 +1,45 @@
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/cubits/app_theme_cubit.dart';
 import 'core/cubits/app_user_cubit.dart';
 import 'core/data/local_provider/local_storage_provider.dart';
 import 'core/router/router.dart';
-import 'core/services/local_notification_services.dart';
 import 'core/services/web_socket_io.dart';
 import 'core/themes/theme.dart';
-import 'features/auth/bloc/auth_bloc.dart';
+import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/data/data_providers/auth_provider.dart';
 import 'features/auth/data/repository/auth_repository.dart';
-import 'features/domains/posts/like/bloc/like_bloc.dart';
+import 'features/collection/data/repository/collection_repository.dart';
+import 'features/collection/presentation/bloc/collection_bloc.dart';
+import 'features/domains/posts/bloc/domain_post_bloc.dart';
 import 'features/domains/posts/data/providers/domain_post_provider.dart';
 import 'features/domains/posts/data/repository/domain_post_repository.dart';
-import 'features/home/bloc/home_bloc.dart';
+import 'features/domains/user/bloc/domain_user_bloc.dart';
+import 'features/domains/user/data/providers/damain_user_provider.dart';
+import 'features/domains/user/data/repository/domain_user_repository.dart';
+import 'features/home/presentation/bloc/home_bloc.dart';
 import 'features/home/data/data_providers/home_provider.dart';
 import 'features/home/data/repository/home_repository.dart';
-import 'features/notification/bloc/notification_bloc.dart';
+import 'features/navigation/presentation/bloc/navigation_bloc.dart';
+import 'features/notification/presentation/bloc/notification_bloc.dart';
 import 'features/notification/data/data_providers/notification_provider.dart';
 import 'features/notification/data/repository/notification_repository.dart';
-import 'features/post/bloc/post_bloc.dart';
+import 'features/post/presentation/bloc/post_bloc.dart';
 import 'features/post/data/data_providers/post_provider.dart';
 import 'features/post/data/repository/post_repository.dart';
-import 'features/profile/bloc/profile_bloc.dart';
+import 'features/profile/presentation/bloc/profile_bloc.dart';
 import 'features/profile/data/data_providers/profile_provider.dart';
 import 'features/profile/data/repository/profile_repository.dart';
-import 'features/search/bloc/search_bloc.dart';
+import 'features/search/presentation/bloc/search_bloc.dart';
 import 'features/search/data/data_providers/search_provider.dart';
 import 'features/search/data/repository/search_repository.dart';
-
-import 'features/navigation/bloc/navigation_bloc.dart';
-import 'firebase_options.dart';
+import 'package:go_router/go_router.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await LocalStorageProvider.init(); // Initalize to load lacal variables\
+  await LocalStorageProvider.init();
   WebSocketIo();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-
-    // Set the background messaging handler early on, as a named top-level function
-  // FirebaseMessaging.onBackgroundMessage(LocalNotification());
-  runApp(MemerIn());
+  runApp(const MemerIn());
 }
 
 class MemerIn extends StatelessWidget {
@@ -52,30 +49,26 @@ class MemerIn extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
-        RepositoryProvider(create: (context) => AuthRepository(AuthProvider())),
-        RepositoryProvider(create: (context) => NavigationBloc()),
+        RepositoryProvider(create: (_) => AuthRepository(AuthProvider())),
+        RepositoryProvider(create: (_) => ProfileRepository(ProfileProvider())),
+        RepositoryProvider(create: (_) => HomeRepository(HomeProvider())),
+        RepositoryProvider(create: (_) => PostRepository(PostProvider())),
         RepositoryProvider(
-          create: (context) => ProfileRepository(ProfileProvider()),
+          create: (_) => NotificationRepository(NotificationProvider()),
         ),
-        RepositoryProvider(create: (context) => HomeRepository(HomeProvider())),
-        RepositoryProvider(create: (context) => PostRepository(PostProvider())),
+        RepositoryProvider(create: (_) => SearchRepository(SearchProvider())),
+        RepositoryProvider(create: (_) => CollectionRepository()),
         RepositoryProvider(
-          create: (context) => NotificationRepository(NotificationProvider()),
+          create: (_) => DomainPostRepository(DomainPostProvider()),
         ),
         RepositoryProvider(
-          create: (context) => SearchRepository(SearchProvider()),
-        ),
-
-        // Domain features repository
-        RepositoryProvider(
-          create: (context) => DomainPostRepository(DomainPostProvider()),
+          create: (_) => DomainUserRepository(DamainUserProvider()),
         ),
       ],
-      child: MultiBlocListener(
-        listeners: [
-          BlocProvider(create: (context) => AppUserCubit()),
-          BlocProvider(create: (context) => AppThemeCubit()),
-
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => AppUserCubit()),
+          BlocProvider(create: (_) => AppThemeCubit()),
           BlocProvider(
             create: (context) => AuthBloc(
               context.read<AuthRepository>(),
@@ -89,10 +82,7 @@ class MemerIn extends StatelessWidget {
           BlocProvider(
             create: (context) => ProfileBloc(context.read<ProfileRepository>()),
           ),
-          BlocProvider(
-            create: (context) => ProfileBloc(context.read<ProfileRepository>()),
-          ),
-          BlocProvider(create: (context) => NavigationBloc()),
+          BlocProvider(create: (_) => NavigationBloc()),
           BlocProvider(
             create: (context) => PostBloc(context.read<PostRepository>()),
           ),
@@ -103,35 +93,54 @@ class MemerIn extends StatelessWidget {
           BlocProvider(
             create: (context) => SearchBloc(context.read<SearchRepository>()),
           ),
-
-          // Domain features bloc
           BlocProvider(
-            create: (context) => LikeBloc(context.read<DomainPostRepository>()),
+            create: (context) => CollectionBloc(
+              collectionRepository: context.read<CollectionRepository>(),
+            ),
+          ),
+          BlocProvider(
+            create: (context) =>
+                DomainUserBloc(context.read<DomainUserRepository>()),
+          ),
+          BlocProvider(
+            create: (context) =>
+                DomainPostBloc(context.read<DomainPostRepository>()),
           ),
         ],
-        child: BlocBuilder<AppThemeCubit, AppThemeState>(
-          builder: (context, state) {
-            return MaterialApp.router(
-              theme: lightTheme,
-              themeMode: state.themeMode,
-              darkTheme: darkTheme,
-              routerConfig: router,
-              // home: BlocSelector<AppUserCubit, AppUserState, bool>(
-              //   selector: (state) {
-              //     return state is AppUserInitialState ? true : false;
-              //   },
-              //   builder: (context, initial) {
-              //     if (initial) {
-              //       return LoginScreen();
-              //     }
-              //     return MainNavigationScreen();
-              //   },
-              // ),
-              debugShowCheckedModeBanner: false,
-            );
-          },
-        ),
+        child: const _AppView(),
       ),
+    );
+  }
+}
+
+class _AppView extends StatefulWidget {
+  const _AppView();
+
+  @override
+  State<_AppView> createState() => _AppViewState();
+}
+
+class _AppViewState extends State<_AppView> {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = buildRouter(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<AppThemeCubit, AppThemeState>(
+      builder: (context, state) {
+        return MaterialApp.router(
+          theme: lightTheme,
+          darkTheme: darkTheme,
+          themeMode: state.themeMode,
+          routerConfig: _router,
+          debugShowCheckedModeBanner: false,
+        );
+      },
     );
   }
 }

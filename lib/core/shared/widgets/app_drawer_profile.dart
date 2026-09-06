@@ -4,6 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../cubits/app_user_cubit.dart';
 
+final GlobalKey<ScaffoldState> appDrawerScaffoldKey =
+    GlobalKey<ScaffoldState>();
+
 class AppDrawerProfile extends StatelessWidget {
   const AppDrawerProfile({super.key});
 
@@ -11,7 +14,7 @@ class AppDrawerProfile extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: () {
-        Scaffold.of(context).openDrawer();
+        appDrawerScaffoldKey.currentState?.openDrawer();
       },
       icon: BlocBuilder<AppUserCubit, AppUserState>(
         builder: (context, state) {
@@ -23,7 +26,7 @@ class AppDrawerProfile extends StatelessWidget {
               ),
             );
           }
-          return CircleAvatar();
+          return const CircleAvatar();
         },
       ),
     );

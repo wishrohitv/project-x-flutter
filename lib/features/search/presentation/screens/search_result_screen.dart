@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../bloc/search_bloc.dart';
+import '../bloc/search_bloc.dart';
 import '../../data/models/domain/search_users_model.dart';
 import '../../data/models/domain/suggetion_model.dart';
 import '../widgets/autocomplete_search_field.dart';
+import '../../../../core/router/routes.dart';
+import 'package:go_router/go_router.dart';
 
 class SearchResultScreen extends StatefulWidget {
   final String searchText;
@@ -77,7 +79,7 @@ class _SearchResultScreenState extends State<SearchResultScreen>
       body: Column(
         children: [
           SizedBox(
-            height: 30.0,
+            height: 48.0,
             child: TabBar(
               controller: _tabController,
               tabs: [
@@ -100,13 +102,27 @@ class _SearchResultScreenState extends State<SearchResultScreen>
                       itemBuilder: (context, index) {
                         final user = users[index];
                         return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          onTap: () =>
+                              context.push(Routes.profile(user.username)),
                           leading: CircleAvatar(
                             backgroundImage: CachedNetworkImageProvider(
                               user.profile_img_url,
                             ),
                           ),
-                          title: Text(user.name.toString()),
-                          subtitle: Text("@${user.username}"),
+                          title: Text(
+                            user.name ?? user.username,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          subtitle: Text(
+                            "@${user.username}",
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                           trailing: TextButton(
                             onPressed: () {},
                             child: Text(

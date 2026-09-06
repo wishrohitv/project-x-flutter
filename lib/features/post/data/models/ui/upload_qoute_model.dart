@@ -1,6 +1,7 @@
-import 'package:memer_in/features/post/data/models/ui/upload_post_model.dart';
+import 'upload_post_model.dart';
 
 class UploadQouteModel extends UploadPostModel {
+  // ignore: non_constant_identifier_names
   final int parent_post_id;
   UploadQouteModel({
     required super.text,

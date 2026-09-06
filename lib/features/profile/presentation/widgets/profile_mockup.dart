@@ -49,12 +49,18 @@ class _ProfileMockupState extends State<ProfileMockup>
                     children: [
                       Row(
                         children: [
-                          Text("badges ", style: TextStyle(fontSize: 14.0)),
+                          Text(
+                            "badges ",
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
                         ],
                       ),
                       Row(
                         children: [
-                          Text("badges ", style: TextStyle(fontSize: 14.0)),
+                          Text(
+                            "badges ",
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
 
                           Spacer(),
                           OutlinedButton(
@@ -71,7 +77,10 @@ class _ProfileMockupState extends State<ProfileMockup>
                 Row(
                   children: [
                     SizedBox(width: 24.0),
-                    Text("@${widget.username}", style: TextStyle(fontSize: 16.0)),
+                    Text(
+                      "@${widget.username}",
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ],
                 ),
                 // Name
@@ -79,7 +88,10 @@ class _ProfileMockupState extends State<ProfileMockup>
                   Row(
                     children: [
                       SizedBox(width: 24.0),
-                      Text(widget.name ?? "", style: TextStyle(fontSize: 22.0)),
+                      Text(
+                        widget.name ?? "",
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
                     ],
                   ),
                 // Follower and following
@@ -87,9 +99,15 @@ class _ProfileMockupState extends State<ProfileMockup>
                   spacing: 6.0,
                   children: [
                     SizedBox(width: 24.0),
-                    Text("0 Follower", style: TextStyle(fontSize: 14.0)),
+                    Text(
+                      "0 Follower",
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
 
-                    Text("0 Following", style: TextStyle(fontSize: 14.0)),
+                    Text(
+                      "0 Following",
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
                   ],
                 ),
                 SizedBox(height: 4),

@@ -1,12 +1,13 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:memer_in/features/auth/bloc/auth_bloc.dart';
-import 'package:memer_in/features/auth/presentation/screens/otp_verify_screen.dart';
-import 'package:memer_in/features/auth/presentation/widgets/c_button.dart';
-import 'package:memer_in/features/auth/presentation/widgets/c_textfield.dart';
-import 'package:memer_in/features/auth/presentation/widgets/login_with_provider.dart';
-import 'package:memer_in/features/auth/presentation/widgets/term_condition_link.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/router/routes.dart';
+import '../bloc/auth_bloc.dart';
+import '../widgets/c_button.dart';
+import '../widgets/c_textfield.dart';
+import '../widgets/login_with_provider.dart';
+import '../widgets/term_condition_link.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -56,113 +57,106 @@ class _SignupScreenState extends State<SignupScreen> {
       },
       child: Scaffold(
         appBar: AppBar(),
-        body: BlocConsumer<AuthBloc, AuthState>(
-          listener: (context, state) async {
-            if (mounted) return;
+        body: BlocListener<AuthBloc, AuthState>(
+          listener: (context, state) {
             if (state is AuthFailureState) {
+              debugPrint(state.error.toString());
               ScaffoldMessenger.of(
                 context,
               ).showSnackBar(SnackBar(content: Text(state.error)));
             }
-            if (state is AuthSuccessState) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(state.success)));
-              await Future.delayed(Duration(seconds: 2), () {
-                Navigator.pop(context);
-              });
+            if (state is AuthSignupSuccessState) {
+              context.go(Routes.otp, extra: state.userId.toString());
             }
           },
-          builder: (context, state) {
-            return SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 10.0,
-                  children: [
-                    Text(
-                      "Sign up Account",
-                      style: Theme.of(context).textTheme.headlineLarge,
-                    ),
-                    Text(
-                      "Begin your journey with us",
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    SizedBox(height: 20.0),
-                    currentForm == 1
-                        ? FirstForm(
-                            emailTextEditingController:
-                                _emailTextEditingController,
-                            password1TextEditingController:
-                                _password1TextEditingController,
-                            password2TextEditingController:
-                                _password2TextEditingController,
-                          )
-                        :
-                          // Second page
-                          SecondForm(
-                            nameTextEditingController:
-                                _nameTextEditingController,
-                            usernameTextEditingController:
-                                _usernameTextEditingController,
-                          ),
-
-                    CButton(
-                      text: currentForm == 1 ? "Continue" : "Sign up",
-                      isLoading: state is AuthLoadingState,
-                      onPressed: () {
-                        if (currentForm == 1) {
-                          setState(() {
-                            canPop =
-                                false; // When back button pressed then prevent from changing screen
-                            currentForm = 2;
-                          });
-                        } else {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => OtpVerifyScreen(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 10.0,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 800),
+                    child: SizedBox(height: currentForm == 1 ? 0.0 : 40),
+                  ),
+                  Text(
+                    "Sign up Account",
+                    style: Theme.of(context).textTheme.headlineLarge,
+                  ),
+                  Text(
+                    "Begin your journey with us",
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  SizedBox(height: 20.0),
+                  currentForm == 1
+                      ? FirstForm(
+                          emailTextEditingController:
+                              _emailTextEditingController,
+                          password1TextEditingController:
+                              _password1TextEditingController,
+                          password2TextEditingController:
+                              _password2TextEditingController,
+                        )
+                      : SecondForm(
+                          nameTextEditingController: _nameTextEditingController,
+                          usernameTextEditingController:
+                              _usernameTextEditingController,
+                        ),
+                  BlocBuilder<AuthBloc, AuthState>(
+                    builder: (context, state) {
+                      return CButton(
+                        text: currentForm == 1 ? "Continue" : "Sign up",
+                        isLoading: state is AuthLoadingState,
+                        onPressed: () {
+                          if (currentForm == 1) {
+                            setState(() {
+                              canPop = false;
+                              currentForm = 2;
+                            });
+                          } else {
+                            context.read<AuthBloc>().add(
+                              AuthSignupRequestedEvent(
+                                name: _nameTextEditingController.text.trim(),
+                                username: _usernameTextEditingController.text
+                                    .trim(),
                                 email: _emailTextEditingController.text.trim(),
+                                password1: _password1TextEditingController.text
+                                    .trim(),
+                                password2: _password2TextEditingController.text
+                                    .trim(),
                               ),
-                            ),
-                          );
-                          // context.read<AuthBloc>().add(
-                        }
-                        //   AuthSignupRequestedEvent(
-                        //     name: _nameTextEditingController.text.trim(),
-                        //     username: _usernameTextEditingController.text.trim(),
-                        //     email: _emailTextEditingController.text.trim(),
-                        //     password1: _password1TextEditingController.text.trim(),
-                        //     password2: _password2TextEditingController.text.trim(),
-                        //   ),
-                        // );
-                      },
-                    ),
-                    SizedBox(height: 20.0),
-                    Text.rich(
-                      TextSpan(
-                        text: "Already have an account ah? ",
-                        children: [
-                          TextSpan(
-                            text: "Signup",
-                            style: TextStyle(color: Colors.purple),
-                            recognizer: TapGestureRecognizer()
-                              ..onTap = () {
-                                Navigator.pop(context);
-                              },
+                            );
+                          }
+                        },
+                      );
+                    },
+                  ),
+                  SizedBox(height: 20.0),
+                  Text.rich(
+                    TextSpan(
+                      text: "Already have an account ah? ",
+                      children: [
+                        TextSpan(
+                          text: "Signup",
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
                           ),
-                        ],
-                      ),
+                          recognizer: TapGestureRecognizer()
+                            ..onTap = () {
+                              context.go(Routes.login);
+                            },
+                        ),
+                      ],
                     ),
-                    LoginWithProvider(),
-                    SizedBox(height: 30.0),
-                    TermConditionLink(),
-                  ],
-                ),
+                  ),
+                  LoginWithProvider(),
+                  SizedBox(height: 30.0),
+                  TermConditionLink(),
+                ],
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );

@@ -1,11 +1,12 @@
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../cubits/app_theme_cubit.dart';
-import '../../cubits/app_user_cubit.dart';
-import '../../../features/auth/presentation/screens/login_screen.dart';
-import '../../../features/profile/presentation/screens/profile_screen.dart';
+import '../../../core/cubits/app_theme_cubit.dart';
+import '../../../core/cubits/app_user_cubit.dart';
+import '../../../core/router/routes.dart';
+import '../../../features/auth/presentation/bloc/auth_bloc.dart';
 
 class DrawerMenu extends StatelessWidget {
   const DrawerMenu({super.key});
@@ -17,230 +18,93 @@ class DrawerMenu extends StatelessWidget {
         builder: (context, state) {
           return SafeArea(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                state is AppUserLoggedInState
-                    ? SizedBox(
-                        height: 200,
-                        child: Row(
-                          children: [
-                            SizedBox(width: 32.0),
-                            Column(
-                              spacing: 4.0,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SizedBox(height: 20.0),
-                                GestureDetector(
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => ProfileScreen(
-                                          state.userModel.username,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                  child: SizedBox(
-                                    height: 80.0,
-                                    child: FittedBox(
-                                      child: CircleAvatar(
-                                        backgroundImage:
-                                            CachedNetworkImageProvider(
-                                              state.userModel.profile_img_url,
-                                            ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  "@${state.userModel.username}",
-                                  style: Theme.of(context).textTheme.titleSmall,
-                                ),
-                                Text(
-                                  state.userModel.name.toString(),
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.headlineLarge,
-                                ),
-                                // Follower and following
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.start,
-                                  spacing: 6.0,
-                                  children: [
-                                    Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text:
-                                                "${state.userModel.following_count} ",
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelMedium
-                                                ?.copyWith(color: Colors.black),
-                                          ),
-                                          TextSpan(
-                                            text: "Follower",
-                                            style: Theme.of(
-                                              context,
-                                            ).textTheme.labelMedium,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                // ── Header ──────────────────────────────────────────────
+                if (state is AppUserLoggedInState)
+                  _LoggedInHeader(state: state)
+                else
+                  _GuestHeader(),
 
-                                    Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text:
-                                                "${state.userModel.follower_count} ",
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelMedium
-                                                ?.copyWith(color: Colors.black),
-                                          ),
-                                          TextSpan(
-                                            text: "Follower",
-                                            style: Theme.of(
-                                              context,
-                                            ).textTheme.labelMedium,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      )
-                    : SizedBox(
-                        height: 200.0,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              height: 80.0,
-                              child: FittedBox(child: CircleAvatar()),
-                            ),
-                            Text("Guest User"),
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => LoginScreen(),
-                                  ),
-                                );
-                              },
-                              child: Text(
-                                "Login to access your profile",
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(color: Colors.grey),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                Divider(indent: 26.0, endIndent: 26.0),
-                ListTile(
-                  contentPadding: EdgeInsets.only(left: 26.0),
-                  leading: Icon(
-                    LucideIcons.user,
-                    color: Theme.of(context).textTheme.headlineLarge?.color,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  title: Text(
-                    "Profile",
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  horizontalTitleGap: 16.0,
-                  onTap: () {},
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.only(left: 26.0),
-                  leading: Icon(
-                    LucideIcons.heart,
-                    color: Theme.of(context).textTheme.headlineLarge?.color,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  title: Text(
-                    "Likes",
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  horizontalTitleGap: 16.0,
-                  onTap: () {},
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.only(left: 26.0),
-                  leading: Icon(
-                    LucideIcons.bookmark,
-                    color: Theme.of(context).textTheme.headlineLarge?.color,
-                    fontWeight: FontWeight.bold,
+                const Divider(indent: 26, endIndent: 26),
+
+                // ── Nav items ───────────────────────────────────────────
+                if (state is AppUserLoggedInState)
+                  _DrawerTile(
+                    icon: LucideIcons.user,
+                    label: "Profile",
+                    onTap: () {
+                      final username = state.userModel.username;
+                      Navigator.pop(context);
+                      context.push(Routes.profile(username));
+                    },
                   ),
 
-                  title: Text(
-                    "Bookmarks",
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
+                _DrawerTile(
+                  icon: LucideIcons.heart,
+                  label: "Likes",
+                  onTap: () {
+                    Navigator.pop(context);
+                    context.push(Routes.likedPosts);
+                  },
+                ),
+                _DrawerTile(
+                  icon: LucideIcons.bookmark,
+                  label: "Bookmarks",
+                  onTap: () {
+                    Navigator.pop(context);
+                    context.push(Routes.bookmarks);
+                  },
+                ),
+                _DrawerTile(
+                  icon: LucideIcons.layoutList,
+                  label: "Collections",
+                  onTap: () {
+                    Navigator.pop(context);
+                  },
+                ),
+                _DrawerTile(
+                  icon: LucideIcons.bookTemplate,
+                  label: "Templates",
                   onTap: () {},
                 ),
+
+                const Spacer(),
+                const Divider(indent: 26, endIndent: 26),
+
+                if (state is AppUserLoggedInState)
+                  _DrawerTile(
+                    icon: LucideIcons.logOut,
+                    label: "Log out",
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.read<AuthBloc>().add(AuthLogoutRequestedEvent());
+                    },
+                  ),
+
+                // ── Settings + theme toggle ──────────────────────────────
                 ListTile(
-                  contentPadding: EdgeInsets.only(left: 26.0),
-                  leading: Icon(
-                    LucideIcons.book,
-                    color: Theme.of(context).textTheme.headlineLarge?.color,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  title: Text(
-                    "Collections",
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  onTap: () {},
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.only(left: 26.0),
-                  leading: Icon(
-                    LucideIcons.bookTemplate,
-                    color: Theme.of(context).textTheme.headlineLarge?.color,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  title: Text(
-                    "Templates",
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  onTap: () {},
-                ),
-                Spacer(),
-                Divider(indent: 26.0, endIndent: 26.0),
-                ListTile(
-                  contentPadding: EdgeInsets.only(left: 26.0, right: 26.0),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 26),
                   leading: Icon(
                     LucideIcons.settings,
                     color: Theme.of(context).textTheme.headlineLarge?.color,
-                    fontWeight: FontWeight.bold,
                   ),
                   title: Text(
                     "Settings",
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   trailing: BlocBuilder<AppThemeCubit, AppThemeState>(
-                    builder: (context, state) {
+                    builder: (context, themeState) {
                       return IconButton(
                         onPressed: () {
-                          if (state.themeMode == ThemeMode.dark) {
-                            context.read<AppThemeCubit>().changeTheme(
-                              ThemeMode.light,
-                            );
-                          } else {
-                            context.read<AppThemeCubit>().changeTheme(
-                              ThemeMode.dark,
-                            );
-                          }
+                          context.read<AppThemeCubit>().changeTheme(
+                            themeState.themeMode == ThemeMode.dark
+                                ? ThemeMode.light
+                                : ThemeMode.dark,
+                          );
                         },
                         icon: Icon(
-                          state.themeMode == ThemeMode.dark
+                          themeState.themeMode == ThemeMode.dark
                               ? LucideIcons.lightbulb
                               : Icons.dark_mode,
                         ),
@@ -253,6 +117,137 @@ class DrawerMenu extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _LoggedInHeader extends StatelessWidget {
+  final AppUserLoggedInState state;
+  const _LoggedInHeader({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final user = state.userModel;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onTap: () {
+              Navigator.pop(context);
+              context.push(Routes.profile(user.username));
+            },
+            child: CircleAvatar(
+              radius: 32,
+              backgroundImage: CachedNetworkImageProvider(user.profile_img_url),
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (user.name != null)
+            Text(user.name!, style: Theme.of(context).textTheme.headlineMedium),
+          Text(
+            "@${user.username}",
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: "${user.following_count} ",
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).textTheme.bodyLarge?.color,
+                      ),
+                    ),
+                    TextSpan(
+                      text: "Following",
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: "${user.follower_count} ",
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).textTheme.bodyLarge?.color,
+                      ),
+                    ),
+                    TextSpan(
+                      text: "Followers",
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GuestHeader extends StatelessWidget {
+  const _GuestHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const CircleAvatar(radius: 32),
+          const SizedBox(height: 8),
+          Text("Guest", style: Theme.of(context).textTheme.headlineMedium),
+          GestureDetector(
+            onTap: () {
+              Navigator.pop(context);
+              context.go(Routes.login);
+            },
+            child: Text(
+              "Log in to access your profile →",
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: Theme.of(context).primaryColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DrawerTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _DrawerTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.only(left: 26),
+      leading: Icon(
+        icon,
+        color: Theme.of(context).textTheme.headlineLarge?.color,
+      ),
+      title: Text(label, style: Theme.of(context).textTheme.headlineMedium),
+      horizontalTitleGap: 16,
+      onTap: onTap,
     );
   }
 }

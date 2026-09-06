@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/router/routes.dart';
-import '../../bloc/auth_bloc.dart';
-import 'signup_screen.dart';
+import '../bloc/auth_bloc.dart';
 import '../widgets/c_button.dart';
 import '../widgets/c_textfield.dart';
 import '../widgets/login_with_provider.dart';
@@ -37,7 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
         actions: [
           TextButton(
             onPressed: () {
-              context.pushReplacement(Routes.tabHome);
+              context.go(Routes.tabHome);
             },
             child: Text("Skip"),
           ),
@@ -49,15 +48,21 @@ class _LoginScreenState extends State<LoginScreen> {
             ScaffoldMessenger.of(
               context,
             ).showSnackBar(SnackBar(content: Text(state.error)));
+
+            if (state.error == "Account is not verified") {
+              context.go(
+                Routes.otp,
+                extra: _emailTextEditingController.text
+                    .trim(), // username since we are explicitily asking for username
+              );
+            }
           }
           if (state is AuthSuccessState) {
             ScaffoldMessenger.of(
               context,
             ).showSnackBar(SnackBar(content: Text(state.success)));
             if (mounted) {
-              await Future.delayed(Duration(seconds: 2), () {
-                Navigator.of(context).popUntil((route) => route.isFirst);
-              });
+              context.go(Routes.tabHome);
             }
           }
         },
@@ -81,7 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Row(
                     children: [
                       Text(
-                        "Email or username",
+                        "Username",
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                     ],
@@ -89,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   CTextfield(
                     keyboardType: TextInputType.emailAddress,
                     textEditingController: _emailTextEditingController,
-                    hintText: "Enter email or username",
+                    hintText: "Enter username",
                   ),
                   Row(
                     children: [
@@ -110,9 +115,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       Text(
                         "Forgot password",
-                        style: Theme.of(
-                          context,
-                        ).textTheme.headlineSmall?.copyWith(color: Colors.red),
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
                       ),
                     ],
                   ),
@@ -138,16 +144,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         TextSpan(
                           text: "Create new account",
                           style: TextStyle(
-                            color: Theme.of(context).primaryColor,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           recognizer: TapGestureRecognizer()
                             ..onTap = () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => SignupScreen(),
-                                ),
-                              );
+                              context.push(Routes.signup);
                             },
                         ),
                       ],

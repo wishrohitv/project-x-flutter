@@ -3,14 +3,13 @@ import 'package:flutter/foundation.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 
 import '../constants/config.dart';
-import 'local_notification_services.dart';
 
 class WebSocketIo {
   late final IO.Socket socket;
 
   WebSocketIo() {
-    print("Running sockets.............");
-    LocalNotification().initNotifications();
+    debugPrint("Running sockets.............");
+    // LocalNotification().initNotifications();
     socket = IO.io(Config.BaseApiStringOrigin, <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': true,
@@ -29,11 +28,11 @@ class WebSocketIo {
     socket.on('on_message', (data) {
       debugPrint('on_message: ${data.toString()}');
       final rdata = Map<String, String>.from(data);
-      LocalNotification().showNotification(
-        id: 4,
-        title: "memer.in",
-        body: rdata["message"],
-      );
+      // LocalNotification().showNotification(
+      //   id: 4,
+      //   title: "memer.in",
+      //   body: rdata["message"],
+      // );
     });
 
     socket.on("on_broadcast", (data) {

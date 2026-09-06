@@ -9,7 +9,7 @@ class PostProvider {
   Future<Map> getPost(int postId) async {
     try {
       final res = await _apiRequests.apiGetRequest(
-        "${Config.BaseApiString}/posts$postId",
+        "${Config.BaseApiString}/posts/$postId",
       );
       final data = jsonDecode(res.body);
       return data;
@@ -28,16 +28,55 @@ class PostProvider {
       body: postData,
       file: file,
     );
-    print(data.stream);
-    print(data.statusCode);
-    Stream<String> lineStream = data.stream
-        .transform(utf8.decoder) // Bytes to String
-        .transform(const LineSplitter()); // String to Lines
-
-    await for (var line in lineStream) {
-      print(line);
+    final body = await data.stream.bytesToString();
+    if (body.trim().isEmpty) {
+      return {"code": data.statusCode};
     }
-    // return jsonDecode(data.body);
-    return Map.from({});
+    final decoded = jsonDecode(body);
+    if (decoded is Map<String, dynamic>) return decoded;
+    return {"code": data.statusCode};
+  }
+
+  Future<Map<String, dynamic>> uploadPostReply(
+    Map<String, String> postData,
+    File? file, {
+    required int parentPostId,
+  }) async {
+    final data = await _apiRequests.apiPostMultipartRequest(
+      "${Config.BaseApiString}/posts?parent_post_id=$parentPostId&is_reply=true",
+      headers: {},
+      body: postData,
+      file: file,
+    );
+    final body = await data.stream.bytesToString();
+        print(body);
+    if (body.trim().isEmpty) {
+      return {"code": data.statusCode};
+    }
+    final decoded = jsonDecode(body);
+    if (decoded is Map<String, dynamic>) return decoded;
+    return {"code": data.statusCode};
+  }
+
+  Future<Map<String, dynamic>> uploadPostQoute(
+    Map<String, String> postData,
+    File? file, {
+    required int parentPostId,
+  }) async {
+    final data = await _apiRequests.apiPostMultipartRequest(
+      "${Config.BaseApiString}/posts?parent_post_id=$parentPostId&is_reply=false",
+      headers: {},
+      body: postData,
+      file: file,
+    );
+
+    final body = await data.stream.bytesToString();
+
+    if (body.trim().isEmpty) {
+      return {"code": data.statusCode};
+    }
+    final decoded = jsonDecode(body);
+    if (decoded is Map<String, dynamic>) return decoded;
+    return {"code": data.statusCode};
   }
 }
