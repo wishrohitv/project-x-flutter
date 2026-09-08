@@ -1,5 +1,8 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 class Config {
-  // ignore: constant_identifier_names
-  static const BaseApiString = "https://vps.memer.in/api/v1";
-  static const BaseApiStringOrigin = "https://vps.memer.in";
+  // ignore: non_constant_identifier_names, constant_identifier_names
+  static final BaseApiString = "${dotenv.env["BASE_API"]}/api/v1";
+  // ignore: non_constant_identifier_names, constant_identifier_names
+  static final BaseApiStringOrigin = dotenv.env["BASE_API"];
 }

@@ -3,6 +3,155 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+class ParentPostPreviewModel {
+  final int post_id;
+  final String? text;
+  final String? file_type;
+  final String? file_extension;
+  final DateTime created_at;
+  final String? age_rating;
+
+  final String? post_media_url;
+
+  ParentPostPreviewModel({
+    required this.post_id,
+    required this.text,
+    required this.file_type,
+    required this.file_extension,
+    required this.created_at,
+    required this.age_rating,
+    required this.post_media_url,
+  });
+
+  ParentPostPreviewModel copyWith({
+    int? post_id,
+    String? text,
+    String? file_type,
+    String? file_extension,
+    DateTime? created_at,
+    String? age_rating,
+    String? post_media_url,
+  }) {
+    return ParentPostPreviewModel(
+      post_id: post_id ?? this.post_id,
+      text: text ?? this.text,
+      file_type: file_type ?? this.file_type,
+      file_extension: file_extension ?? this.file_extension,
+      created_at: created_at ?? this.created_at,
+      age_rating: age_rating ?? this.age_rating,
+      post_media_url: post_media_url ?? this.post_media_url,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return <String, dynamic>{
+      'post_id': post_id,
+      'text': text,
+      'file_type': file_type,
+      'file_extension': file_extension,
+      'created_at': created_at.millisecondsSinceEpoch,
+      'age_rating': age_rating,
+      'post_media_url': post_media_url,
+    };
+  }
+
+  factory ParentPostPreviewModel.fromMap(Map<String, dynamic> map) {
+    return ParentPostPreviewModel(
+      post_id: map['post_id'] as int,
+      text: map['title'] != null
+          ? map['title'] as String
+          : null, // TODO:fix it from backend return text instead of title
+      file_type: map['file_type'] != null ? map['file_type'] as String : null,
+      file_extension: map['file_extension'] != null
+          ? map['file_extension'] as String
+          : null,
+      created_at: DateTime.parse(map['created_at'] as String),
+      age_rating: map['age_rating'] != null
+          ? map['age_rating'] as String
+          : null,
+      post_media_url: map['post_media_url'] != null
+          ? map['post_media_url'] as String
+          : null,
+    );
+  }
+
+  String toJson() => json.encode(toMap());
+
+  factory ParentPostPreviewModel.fromJson(String source) =>
+      ParentPostPreviewModel.fromMap(
+        json.decode(source) as Map<String, dynamic>,
+      );
+
+  @override
+  String toString() {
+    return 'ParentPostPreviewModel(post_id: $post_id, text: $text, file_type: $file_type, file_extension: $file_extension, created_at: $created_at, age_rating: $age_rating, post_media_url: $post_media_url)';
+  }
+
+  @override
+  bool operator ==(covariant ParentPostPreviewModel other) {
+    if (identical(this, other)) return true;
+
+    return other.post_id == post_id &&
+        other.text == text &&
+        other.file_type == file_type &&
+        other.file_extension == file_extension &&
+        other.created_at == created_at &&
+        other.age_rating == age_rating &&
+        other.post_media_url == post_media_url;
+  }
+
+  @override
+  int get hashCode {
+    return post_id.hashCode ^
+        text.hashCode ^
+        file_type.hashCode ^
+        file_extension.hashCode ^
+        created_at.hashCode ^
+        age_rating.hashCode ^
+        post_media_url.hashCode;
+  }
+}
+
+class ParentPostModel {
+  final User user;
+  final ParentPostPreviewModel post;
+
+  ParentPostModel({required this.user, required this.post});
+
+  ParentPostModel copyWith({User? user, ParentPostPreviewModel? post}) {
+    return ParentPostModel(user: user ?? this.user, post: post ?? this.post);
+  }
+
+  Map<String, dynamic> toMap() {
+    return <String, dynamic>{'user': user.toMap(), 'post': post.toMap()};
+  }
+
+  factory ParentPostModel.fromMap(Map<String, dynamic> map) {
+    return ParentPostModel(
+      user: User.fromMap(map['user'] as Map<String, dynamic>),
+      post: ParentPostPreviewModel.fromMap(map['post'] as Map<String, dynamic>),
+    );
+  }
+
+  String toJson() => json.encode(toMap());
+
+  factory ParentPostModel.fromJson(String source) =>
+      ParentPostModel.fromMap(json.decode(source) as Map<String, dynamic>);
+
+  @override
+  String toString() => 'ParentPostModel(user: $user, post: $post)';
+
+  @override
+  bool operator ==(covariant ParentPostModel other) {
+    if (identical(this, other)) return true;
+
+    return other.user == user && other.post == post;
+  }
+
+  @override
+  int get hashCode => user.hashCode ^ post.hashCode;
+}
+
 class PostModel {
   final int post_id;
   final String? text;
@@ -25,6 +174,7 @@ class PostModel {
   final bool is_template;
   final bool is_deleted;
   final User user;
+  final ParentPostModel? parent_post;
 
   List<String>? get replaying_to => replying_to;
 
@@ -73,6 +223,7 @@ class PostModel {
     required this.is_deleted,
     required this.user,
     required this.replies_count,
+    required this.parent_post,
   });
 
   PostModel copyWith({
@@ -96,6 +247,7 @@ class PostModel {
     bool? is_template,
     bool? is_deleted,
     User? user,
+    ParentPostModel? parent_post,
   }) {
     return PostModel(
       post_id: post_id ?? this.post_id,
@@ -119,6 +271,7 @@ class PostModel {
       is_deleted: is_deleted ?? this.is_deleted,
       user: user ?? this.user,
       replies_count: replies_count,
+      parent_post: parent_post ?? this.parent_post,
     );
   }
 
@@ -176,6 +329,11 @@ class PostModel {
       is_deleted: postMap['is_deleted'] as bool? ?? false,
       user: User.fromMap(postMap['user'] as Map<String, dynamic>),
       replies_count: postMap['replies_count'] as int? ?? 0,
+      parent_post: postMap["parent_post"]['status'] == 200
+          ? ParentPostModel.fromMap(
+              Map<String, dynamic>.from(postMap['parent_post']["data"] as Map),
+            )
+          : null,
     );
   }
 
@@ -186,7 +344,7 @@ class PostModel {
 
   @override
   String toString() {
-    return 'PostModel(post_id: $post_id, text: $text, replying_to: $replying_to, tags: $tags, post_media_url: $post_media_url, is_liked: $is_liked, like_count: $like_count, is_bookmarked: $is_bookmarked, bookmark_count: $bookmark_count, is_reposted: $is_reposted, repost_count: $repost_count, replies_count: $replies_count, created_at: $created_at, visibility: $visibility, file_type: $file_type, file_extension: $file_extension, age_rating: $age_rating, category: $category, is_template: $is_template, is_deleted: $is_deleted, user: $user)';
+    return 'PostModel(post_id: $post_id, text: $text, replying_to: $replying_to, tags: $tags, post_media_url: $post_media_url, is_liked: $is_liked, like_count: $like_count, is_bookmarked: $is_bookmarked, bookmark_count: $bookmark_count, is_reposted: $is_reposted, repost_count: $repost_count, replies_count: $replies_count, created_at: $created_at, visibility: $visibility, file_type: $file_type, file_extension: $file_extension, age_rating: $age_rating, category: $category, is_template: $is_template, is_deleted: $is_deleted, user: $user, parent_post: $parent_post)';
   }
 
   @override

@@ -8,15 +8,11 @@ class ProfileProvider {
   final ApiRequests _apiRequests = ApiRequests();
 
   Future<Map<dynamic, dynamic>> getProfile(String username) async {
-    try {
-      final res = await _apiRequests.apiGetRequest(
-        "${Config.BaseApiString}/users/$username",
-      );
+    final res = await _apiRequests.apiGetRequest(
+      "${Config.BaseApiString}/users/$username",
+    );
 
-      return _decodeJsonResponse(res.body, res.statusCode);
-    } catch (e) {
-      rethrow;
-    }
+    return _decodeJsonResponse(res.body, res.statusCode);
   }
 
   Future<Map<String, dynamic>> getProfilePosts(

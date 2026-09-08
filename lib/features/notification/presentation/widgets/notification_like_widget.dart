@@ -1,74 +1,109 @@
 import 'package:flutter/material.dart';
-import 'package:memer_in/core/constants/config.dart';
-import 'package:memer_in/core/themes/app_colors.dart';
-import 'package:memer_in/features/notification/data/models/domain/like_model.dart';
+import '../../../../core/shared/utils/format_date.dart';
+import '../../../../core/themes/app_colors.dart';
+import '../../data/models/domain/notification_model.dart';
 
 class NotificationLikeWidget extends StatelessWidget {
-  final LikeModel likeModel;
-  const NotificationLikeWidget({super.key, required this.likeModel});
+  final NotificationModel model;
+
+  const NotificationLikeWidget({super.key, required this.model});
 
   @override
   Widget build(BuildContext context) {
+    final bool isUnread = model.read_at == null;
+    final theme = Theme.of(context);
+
+    // Extract values safely
+    final String postText = model.notice['text']?.toString() ?? '';
+    final String username = model.user?.username ?? 'unknown';
+    final String? profileImgUrl = model.user?.profile_img_url;
+    final String timeAgo = formatNotificationTime(model.created_at);
+
     return Container(
-      padding: EdgeInsets.all(10.0),
+      padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
-        color: likeModel.read_at != null
-            ? null
-            : const Color.fromARGB(75, 233, 167, 246),
-        border: Border(
+        color: isUnread
+            ? theme.primaryColor.withAlpha((255 * 0.03).toInt())
+            : Colors.transparent,
+        border: const Border(
           bottom: BorderSide(color: AppColors.grayColor, width: 0.3),
-          top: BorderSide.none,
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            spacing: 4.0,
-            children: [
-              Text("Likes", style: Theme.of(context).textTheme.labelMedium),
-            ],
+          // Like Icon Indicator
+          const Padding(
+            padding: EdgeInsets.only(top: 2.0, right: 12.0),
+            child: Icon(
+              Icons.favorite_rounded,
+              color: Colors.redAccent,
+              size: 22.0,
+            ),
           ),
-          Row(
-            spacing: 8.0,
-            children: [
-              Icon(
-                Icons.favorite,
-                color: Theme.of(context).primaryColor,
-                size: 30.0,
-              ),
-              SizedBox(
-                height: 40.0,
-                child: CircleAvatar(
-                  backgroundColor: Colors.transparent,
-                  backgroundImage: NetworkImage(
-                    "${Config.BaseApiString}/users/${likeModel.notice.user}/avatar",
+
+          // Main Content
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // User Avatar
+                CircleAvatar(
+                  radius: 18.0,
+                  backgroundColor: theme.colorScheme.surfaceContainerHigh,
+                  backgroundImage:
+                      (profileImgUrl != null && profileImgUrl.isNotEmpty)
+                      ? NetworkImage(profileImgUrl)
+                      : null,
+                  child: (profileImgUrl == null || profileImgUrl.isEmpty)
+                      ? const Icon(Icons.person, size: 20)
+                      : null,
+                ),
+                const SizedBox(height: 8.0),
+
+                // Notification Text with Time
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: "@$username ",
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      TextSpan(
+                        text: "liked your post ",
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.hintColor,
+                        ),
+                      ),
+                      TextSpan(
+                        text: "· $timeAgo",
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.hintColor,
+                          fontSize: 12.0,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: "@${likeModel.notice.user}",
-                      style: TextStyle(fontWeight: FontWeight.bold),
+
+                // Post Content Preview
+                if (postText.isNotEmpty) ...[
+                  const SizedBox(height: 6.0),
+                  Text(
+                    postText,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.textTheme.bodyMedium?.color?.withAlpha(
+                        (255 * 0.8).toInt(),
+                      ),
                     ),
-                    TextSpan(
-                      text: " liked your post",
-                      style: Theme.of(context).textTheme.labelMedium,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          // Content preview
-          Padding(
-            padding: const EdgeInsets.only(left: 40.0),
-            child: Text(
-              likeModel.notice.text.toString(),
-              style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                ],
+              ],
             ),
           ),
         ],

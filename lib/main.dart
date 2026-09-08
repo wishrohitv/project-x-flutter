@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'core/cubits/app_theme_cubit.dart';
 import 'core/cubits/app_user_cubit.dart';
 import 'core/data/local_provider/local_storage_provider.dart';
@@ -38,6 +39,7 @@ import 'package:go_router/go_router.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalStorageProvider.init();
+  await dotenv.load();
   WebSocketIo();
   runApp(const MemerIn());
 }

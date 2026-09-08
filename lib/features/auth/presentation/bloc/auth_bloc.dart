@@ -119,7 +119,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoadingState());
-    print("calling");
     try {
       await _authRepository.verifyOtp(event.userIdOrUsername, event.otp);
       emit(AuthSuccessState("OTP verified successfully"));

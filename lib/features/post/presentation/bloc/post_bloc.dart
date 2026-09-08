@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:bloc/bloc.dart';
+import '../../../../core/shared/model/post_model.dart';
 import '../../data/models/ui/upload_post_model.dart';
 import '../../data/models/ui/upload_reply_model.dart';
 import '../../data/repository/post_repository.dart';
@@ -15,6 +16,7 @@ class PostBloc extends Bloc<PostEvent, PostState> {
   PostBloc(this._postRepository) : super(PostInitial()) {
     on<PostUploadRequestedEvent>(_postUploadRequestEvent);
     on<PostReplyUploadRequestedEvent>(_postReplyUploadRequestEvent);
+    on<PostRepliesFetchRequestedEvent>(_postRepliesFetchRequestEvent);
   }
 
   FutureOr<void> _postUploadRequestEvent(
@@ -58,6 +60,21 @@ class PostBloc extends Bloc<PostEvent, PostState> {
       emit(PostUploadSuccessState());
     } catch (e) {
       emit(PostUploadFailureState());
+    }
+  }
+
+  FutureOr<void> _postRepliesFetchRequestEvent(
+    PostRepliesFetchRequestedEvent event,
+    Emitter<PostState> emit,
+  ) async {
+    try {
+      emit(PostReplyFetchState().copyWith(isPostsLoading: true));
+      final replies = await _postRepository.fetchReplies(event.postId);
+      emit(
+        PostReplyFetchState().copyWith(isPostsLoading: false, posts: replies),
+      );
+    } catch (e) {
+      emit(PostReplyFetchState().copyWith(isPostsLoading: false, posts: []));
     }
   }
 }

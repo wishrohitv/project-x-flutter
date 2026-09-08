@@ -38,7 +38,7 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
 
   void _verifyOtp() {
     final otp = _otpControllers.map((e) => e.text).join('');
-    if (otp.length != 4) {
+    if (otp.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter the 4-digit OTP')),
       );
@@ -94,7 +94,7 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
               ),
               SizedBox(height: 20.0),
               Text(
-                'Enter the 4-digit OTP sent to your email',
+                'Enter the 6-digit OTP sent to your email',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge,
               ),

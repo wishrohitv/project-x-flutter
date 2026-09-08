@@ -16,6 +16,7 @@ import '../dialogs/repost_bottom_sheet.dart';
 import '../dialogs/share_bottom_sheet.dart';
 import 'components/post_media_widget.dart';
 import 'components/post_widget_button.dart';
+import 'parent_post_widget.dart';
 
 class PostWidget extends StatefulWidget {
   final PostModel postModel;
@@ -112,7 +113,7 @@ class _PostWidgetState extends State<PostWidget>
                         ),
                       ),
                       Text(
-                        formatDate(widget.postModel.created_at),
+                        formatNotificationTime(widget.postModel.created_at),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).hintColor,
                         ),
@@ -151,6 +152,13 @@ class _PostWidgetState extends State<PostWidget>
                   ],
 
                   const SizedBox(height: 8),
+
+                  // Parent Post (if exists)
+                  if (widget.postModel.parent_post != null)
+                    ParentPostWidget(
+                      parentPostModel: widget.postModel.parent_post!,
+                      onClick: (postModel) {},
+                    ),
 
                   // Actions Toolbar
                   _ActionRow(

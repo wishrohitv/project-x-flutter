@@ -1,4 +1,4 @@
-# memer.in
+# Project-X
 
 <!-- Badges -->
 ![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter)
@@ -6,7 +6,7 @@
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Build Status](https://img.shields.io/badge/Build-Passing-brightgreen)
 
-> A mobile-first social meme-sharing platform. Post memes, react to them, build collections, and connect with other creators — all in one place.
+> A mobile-first social post-sharing platform. Post memes, react to them, build collections, and connect with other creators — all in one place.
 
 ---
 
@@ -29,7 +29,7 @@
 
 ## Overview
 
-**memer.in** is a Flutter-based social media app designed for meme culture. Users can discover trending memes on their feed, post image or video content, engage through likes/reposts/replies, organize their saved content into named collections, and stay connected through real-time notifications.
+**Project-X** is a Flutter-based social media app designed for meme culture. Users can discover trending memes on their feed, post image or video content, engage through likes/reposts/replies, organize their saved content into named collections, and stay connected through real-time notifications.
 
 The app uses a clean **feature-first architecture** with the **BLoC pattern** for state management, **go_router** for declarative navigation, a custom HTTP client for REST API calls, and **Socket.IO** for real-time updates.
 
@@ -299,7 +299,7 @@ Firebase is initialised in `main()` using the generated `firebase_options.dart`.
 
 ## License
 
-> _License TBD — placeholder for your chosen license (e.g., MIT, Apache 2.0)._
+>  MIT
 
 ---
 

@@ -8,7 +8,7 @@ final class NotificationInitial extends NotificationState {}
 final class NotificationLoadingState extends NotificationState {}
 
 final class NotificationSuccessState extends NotificationState {
-  final List notifications;
+  final List<NotificationModel> notifications;
 
   NotificationSuccessState(this.notifications);
 }

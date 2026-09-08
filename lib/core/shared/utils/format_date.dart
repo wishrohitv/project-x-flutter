@@ -1,29 +1,19 @@
-import 'package:intl/intl.dart';
+String formatNotificationTime(DateTime? timestamp) {
+  if (timestamp == null) return '';
 
-String formatDate(DateTime date) {
-  final now = DateTime.now().toLocal();
-  final localDate = date.toLocal();
-  final difference = now.difference(localDate);
+  final now = DateTime.now();
+  final difference = now.difference(timestamp);
 
-  if (now.year == localDate.year &&
-      now.month == localDate.month &&
-      now.day == localDate.day) {
-    if (difference.inSeconds < 60) {
-      return difference.inSeconds <= 1
-          ? 'just now'
-          : '${difference.inSeconds} seconds ago';
-    }
-
-    if (difference.inMinutes < 60) {
-      return difference.inMinutes == 1
-          ? '1 minute ago'
-          : '${difference.inMinutes} minutes ago';
-    }
-
-    return difference.inHours == 1
-        ? '1 hour ago'
-        : '${difference.inHours} hours ago';
+  if (difference.inSeconds < 60) {
+    return 'Just now';
+  } else if (difference.inMinutes < 60) {
+    return '${difference.inMinutes}m';
+  } else if (difference.inHours < 24) {
+    return '${difference.inHours}h';
+  } else if (difference.inDays < 7) {
+    return '${difference.inDays}d';
+  } else {
+    final weeks = (difference.inDays / 7).floor();
+    return '${weeks}w';
   }
-
-  return DateFormat('dd-MM-yyyy HH:mm').format(localDate);
 }
