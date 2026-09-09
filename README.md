@@ -1,4 +1,6 @@
-# memer_in
+# Project-X frontend
+
+> visit develop branch for latest updates
 
 A new Flutter project.
 
