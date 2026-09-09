@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/post/presentation/screens/media_preview_screen.dart';
 import '../cubits/app_user_cubit.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_verify_screen.dart';
@@ -123,6 +124,11 @@ GoRouter buildRouter(BuildContext context) {
         path: Routes.post,
         builder: (context, state) =>
             PostScreen(postModel: state.extra as PostModel),
+      ),
+      GoRoute(
+        path: Routes.mediaPreview,
+        builder: (context, state) =>
+            MediaPreviewScreen(mediaUrl: state.extra as String),
       ),
       GoRoute(
         path: Routes.uploadPost,

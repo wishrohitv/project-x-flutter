@@ -33,12 +33,16 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  final ScrollController _scrollController = ScrollController();
+  bool isInnerScrolled = false;
 
   @override
   void initState() {
     super.initState();
+
     _tabController = TabController(length: 4, vsync: this);
     _tabController.addListener(_onTabChanged);
+    _scrollController.addListener(listenInnerScrolled);
     context.read<ProfileBloc>().add(
       ProfileFetchEvent(username: widget.username),
     );
@@ -48,7 +52,25 @@ class _ProfileScreenState extends State<ProfileScreen>
   void dispose() {
     _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
+    _scrollController.removeListener(listenInnerScrolled);
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void listenInnerScrolled() {
+    if (!isInnerScrolled && _scrollController.position.pixels > 200) {
+      setState(() {
+        isInnerScrolled = true;
+      });
+    } else {
+      if (_scrollController.position.pixels <
+              _scrollController.positions.last.maxScrollExtent - 200 &&
+          isInnerScrolled) {
+        setState(() {
+          isInnerScrolled = false;
+        });
+      }
+    }
   }
 
   void _onTabChanged() {
@@ -143,267 +165,305 @@ class _ProfileScreenState extends State<ProfileScreen>
 
           return Scaffold(
             body: NestedScrollView(
-              headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                SliverAppBar(
-                  pinned: true,
-                  floating: true,
-                  automaticallyImplyLeading: false,
-                  expandedHeight: 280,
-                  toolbarHeight: 80,
-                  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                  titleSpacing: 0,
-                  leadingWidth: 0,
-                  title: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      children: [
-                        CIconButton(
-                          icon: LucideIcons.arrowLeft,
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                        const Spacer(),
-                        if (context.read<AppUserCubit>().state
-                                is AppUserLoggedInState &&
-                            (context.read<AppUserCubit>().state
-                                        as AppUserLoggedInState)
-                                    .userModel
-                                    .username ==
-                                profile.username)
+              controller: _scrollController,
+              headerSliverBuilder: (context, innerBoxIsScrolled) {
+                return [
+                  SliverAppBar(
+                    pinned: true,
+                    floating: true,
+                    automaticallyImplyLeading: false,
+                    expandedHeight: 316,
+                    toolbarHeight: 80,
+                    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                    titleSpacing: 0,
+                    leadingWidth: 0,
+                    title: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        children: [
                           CIconButton(
-                            icon: LucideIcons.pencil,
-                            onPressed: () => context.push(Routes.editProfile),
+                            icon: LucideIcons.arrowLeft,
+                            onPressed: () => Navigator.of(context).pop(),
                           ),
-                        const SizedBox(width: 8),
-                        CIconButton(icon: LucideIcons.search, onPressed: () {}),
-                        const SizedBox(width: 8),
-                        CIconButton(
-                          icon: LucideIcons.moreVertical,
-                          onPressed: () {},
-                        ),
-                      ],
-                    ),
-                  ),
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          height: 120,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Theme.of(
-                                  context,
-                                ).primaryColor.withValues(alpha: 0.6),
-                                Theme.of(
-                                  context,
-                                ).primaryColor.withValues(alpha: 0.2),
+                          SizedBox(width: 16),
+
+                          AnimatedSlide(
+                            offset: isInnerScrolled
+                                ? const Offset(0, 0)
+                                : const Offset(0, 2),
+                            duration: const Duration(milliseconds: 300),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  profile.name ?? profile.username,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineSmall,
+                                ),
+                                Text(
+                                  "${profile.post_count} posts",
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.labelMedium,
+                                ),
                               ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
                             ),
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Transform.translate(
-                                offset: const Offset(0, -28),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 42,
-                                      backgroundColor: Theme.of(
-                                        context,
-                                      ).scaffoldBackgroundColor,
-                                      child: CircleAvatar(
-                                        radius: 38,
-                                        backgroundImage:
-                                            CachedNetworkImageProvider(
-                                              profile.profile_img_url,
-                                            ),
+                          const Spacer(),
+                          if (context.read<AppUserCubit>().state
+                                  is AppUserLoggedInState &&
+                              (context.read<AppUserCubit>().state
+                                          as AppUserLoggedInState)
+                                      .userModel
+                                      .username ==
+                                  profile.username)
+                            CIconButton(
+                              icon: LucideIcons.pencil,
+                              onPressed: () => context.push(Routes.editProfile),
+                            ),
+                          const SizedBox(width: 8),
+                          CIconButton(
+                            icon: LucideIcons.search,
+                            onPressed: () {},
+                          ),
+                          const SizedBox(width: 8),
+                          CIconButton(
+                            icon: LucideIcons.moreVertical,
+                            onPressed: () {},
+                          ),
+                        ],
+                      ),
+                    ),
+                    flexibleSpace: FlexibleSpaceBar(
+                      stretchModes: [StretchMode.fadeTitle],
+                      background: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            height: 120,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Theme.of(
+                                    context,
+                                  ).primaryColor.withValues(alpha: 0.6),
+                                  Theme.of(
+                                    context,
+                                  ).primaryColor.withValues(alpha: 0.2),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Transform.translate(
+                                  offset: const Offset(0, -28),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 42,
+                                        backgroundColor: Theme.of(
+                                          context,
+                                        ).scaffoldBackgroundColor,
+                                        child: CircleAvatar(
+                                          radius: 38,
+                                          backgroundImage:
+                                              CachedNetworkImageProvider(
+                                                profile.profile_img_url,
+                                              ),
+                                        ),
                                       ),
+                                      const Spacer(),
+                                      BlocBuilder<
+                                        DomainUserBloc,
+                                        DomainUserState
+                                      >(
+                                        builder: (context, state) {
+                                          return OutlinedButton(
+                                            onPressed: () {
+                                              if (state.isBlocked) {
+                                                context
+                                                    .read<DomainUserBloc>()
+                                                    .add(
+                                                      DomainUserUnfollowRequested(
+                                                        profile.user_id,
+                                                      ),
+                                                    );
+                                              } else {
+                                                context
+                                                    .read<DomainUserBloc>()
+                                                    .add(
+                                                      DomainUserFollowRequested(
+                                                        profile.user_id,
+                                                      ),
+                                                    );
+                                              }
+                                            },
+                                            style: OutlinedButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 18,
+                                                    vertical: 10,
+                                                  ),
+                                              side: BorderSide(
+                                                color: Theme.of(
+                                                  context,
+                                                ).primaryColor,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                              ),
+                                            ),
+                                            child: Text(
+                                              profile.is_following
+                                                  ? 'Following'
+                                                  : 'Follow',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .labelLarge
+                                                  ?.copyWith(
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).colorScheme.primary,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                // Name
+                                Text(
+                                  profile.name ?? profile.username,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineMedium,
+                                ),
+                                Text(
+                                  '@${profile.username}',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(context).hintColor,
+                                      ),
+                                ),
+                                if (profile.bio != null &&
+                                    profile.bio!.isNotEmpty) ...[
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    profile.bio!,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodyMedium,
+                                  ),
+                                ],
+                                const SizedBox(height: 5),
+                                Row(
+                                  children: [
+                                    _StatChip(
+                                      label: 'Followers',
+                                      value: profile.follower_count,
                                     ),
-                                    const Spacer(),
-                                    BlocBuilder<
-                                      DomainUserBloc,
-                                      DomainUserState
-                                    >(
-                                      builder: (context, state) {
-                                        return OutlinedButton(
-                                          onPressed: () {
-                                            if (state.isBlocked) {
-                                              context
-                                                  .read<DomainUserBloc>()
-                                                  .add(
-                                                    DomainUserUnfollowRequested(
-                                                      profile.user_id,
-                                                    ),
-                                                  );
-                                            } else {
-                                              context
-                                                  .read<DomainUserBloc>()
-                                                  .add(
-                                                    DomainUserFollowRequested(
-                                                      profile.user_id,
-                                                    ),
-                                                  );
-                                            }
-                                          },
-                                          style: OutlinedButton.styleFrom(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 18,
-                                              vertical: 10,
-                                            ),
-                                            side: BorderSide(
-                                              color: Theme.of(
-                                                context,
-                                              ).primaryColor,
-                                            ),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                            ),
-                                          ),
-                                          child: Text(
-                                            profile.is_following
-                                                ? 'Following'
-                                                : 'Follow',
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelLarge
-                                                ?.copyWith(
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).colorScheme.primary,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                          ),
-                                        );
-                                      },
+                                    const SizedBox(width: 12),
+                                    _StatChip(
+                                      label: 'Following',
+                                      value: profile.following_count,
                                     ),
                                   ],
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                profile.name ?? profile.username,
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.headlineMedium,
-                              ),
-                              Text(
-                                '@${profile.username}',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: Theme.of(context).hintColor,
+                                const SizedBox(height: 5),
+                                Wrap(
+                                  spacing: 14,
+                                  runSpacing: 6,
+                                  children: [
+                                    _ProfileMeta(
+                                      icon: LucideIcons.mapPin,
+                                      text: profile.country,
                                     ),
-                              ),
-                              if (profile.bio != null &&
-                                  profile.bio!.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  profile.bio!,
-                                  style: Theme.of(context).textTheme.bodyMedium,
+                                    _ProfileMeta(
+                                      icon: LucideIcons.calendar,
+                                      text:
+                                          'Joined ${DateFormat('dd MMM yyyy').format(profile.join_date)}',
+                                    ),
+                                  ],
                                 ),
                               ],
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  _StatChip(
-                                    label: 'Followers',
-                                    value: profile.follower_count,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  _StatChip(
-                                    label: 'Following',
-                                    value: profile.following_count,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Wrap(
-                                spacing: 14,
-                                runSpacing: 6,
-                                children: [
-                                  _ProfileMeta(
-                                    icon: LucideIcons.mapPin,
-                                    text: profile.country,
-                                  ),
-                                  _ProfileMeta(
-                                    icon: LucideIcons.calendar,
-                                    text:
-                                        'Joined ${DateFormat('dd MMM yyyy').format(profile.join_date)}',
-                                  ),
-                                ],
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _ProfileTabHeaderDelegate(
-                    TabBar(
-                      isScrollable: true,
-                      tabAlignment: TabAlignment.start,
-                      controller: _tabController,
-                      labelColor: Theme.of(context).colorScheme.onSurface,
-                      unselectedLabelColor: Theme.of(context).hintColor,
-                      indicatorColor: Theme.of(context).primaryColor,
-                      tabs: const [
-                        Tab(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(EneftyIcons.document_text_outline, size: 18),
-                              SizedBox(width: 8),
-                              Text('Posts'),
-                            ],
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _ProfileTabHeaderDelegate(
+                      TabBar(
+                        isScrollable: true,
+                        tabAlignment: TabAlignment.start,
+                        controller: _tabController,
+                        labelColor: Theme.of(context).colorScheme.onSurface,
+                        unselectedLabelColor: Theme.of(context).hintColor,
+                        indicatorColor: Theme.of(context).primaryColor,
+                        tabs: const [
+                          Tab(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  EneftyIcons.document_text_outline,
+                                  size: 18,
+                                ),
+                                SizedBox(width: 8),
+                                Text('Posts'),
+                              ],
+                            ),
                           ),
-                        ),
-                        Tab(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(EneftyIcons.messages_2_outline, size: 18),
-                              SizedBox(width: 8),
-                              Text('Replies'),
-                            ],
+                          Tab(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(EneftyIcons.messages_2_outline, size: 18),
+                                SizedBox(width: 8),
+                                Text('Replies'),
+                              ],
+                            ),
                           ),
-                        ),
-                        Tab(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(EneftyIcons.element_3_outline, size: 18),
-                              SizedBox(width: 8),
-                              Text('Templates'),
-                            ],
+                          Tab(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(EneftyIcons.element_3_outline, size: 18),
+                                SizedBox(width: 8),
+                                Text('Templates'),
+                              ],
+                            ),
                           ),
-                        ),
-                        Tab(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(EneftyIcons.heart_outline, size: 18),
-                              SizedBox(width: 8),
-                              Text('Liked'),
-                            ],
+                          Tab(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(EneftyIcons.heart_outline, size: 18),
+                                SizedBox(width: 8),
+                                Text('Liked'),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ];
+              },
               body: TabBarView(
                 controller: _tabController,
                 children: [

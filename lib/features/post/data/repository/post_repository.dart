@@ -71,11 +71,13 @@ class PostRepository {
     final response = ServerResponseModel.fromMap(
       await _postProvider.getPostsReplies(postId),
     );
+
     checkServerResponse(response);
     if (response.data is! List) {
       throw StateError('Invalid profile posts response data');
     }
     final rawPosts = response.data as List;
+
     return rawPosts
         .map(
           (item) => PostModel.fromMap(Map<String, dynamic>.from(item as Map)),

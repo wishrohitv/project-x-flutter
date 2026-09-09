@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 
 import '../constants/config.dart';
+import '../data/local_provider/local_storage_provider.dart';
 
 class WebSocketIo {
   late final IO.Socket socket;
@@ -17,12 +18,14 @@ class WebSocketIo {
     });
 
     socket.onConnect((_) {
-      debugPrint('Socket connected');
-      socket.emit('my event', 'test');
+      debugPrint('Connecting to socket server');
+      socket.emit("auth_connect", {
+        "access_token": LocalStorageProvider.getAccessToken,
+      });
     });
 
-    socket.on('message', (data) {
-      debugPrint('message: ${data.toString()}');
+    socket.on("on_connect", (data) {
+      debugPrint(data.toString());
     });
 
     socket.on('on_message', (data) {
@@ -35,6 +38,9 @@ class WebSocketIo {
       // );
     });
 
+    socket.onError((data) {
+      debugPrint(data.toString());
+    });
     socket.on("on_broadcast", (data) {
       debugPrint("Broadcast: $data");
     });

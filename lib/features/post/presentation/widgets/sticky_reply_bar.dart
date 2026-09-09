@@ -5,44 +5,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/shared/model/post_model.dart';
 import '../../../../core/shared/widgets/dialogs/media_picker_fulldialog.dart';
+import '../../../../core/shared/widgets/highlight_text_controller.dart';
 import '../../data/models/ui/upload_reply_model.dart';
 import '../bloc/post_bloc.dart';
-
-/// Text controller that highlights hashtags (#) and mentions (@) in real-time
-class HighlightTextEditingController extends TextEditingController {
-  final TextStyle highlightStyle;
-
-  HighlightTextEditingController({super.text, required this.highlightStyle});
-
-  @override
-  TextSpan buildTextSpan({
-    required BuildContext context,
-    TextStyle? style,
-    required bool withComposing,
-  }) {
-    final List<InlineSpan> children = [];
-    final RegExp pattern = RegExp(r'([#@][\w_]+)');
-
-    text.splitMapJoin(
-      pattern,
-      onMatch: (Match match) {
-        children.add(
-          TextSpan(
-            text: match[0],
-            style: style?.merge(highlightStyle) ?? highlightStyle,
-          ),
-        );
-        return '';
-      },
-      onNonMatch: (String nonMatch) {
-        children.add(TextSpan(text: nonMatch, style: style));
-        return '';
-      },
-    );
-
-    return TextSpan(style: style, children: children);
-  }
-}
 
 class StickyPostReplyBar extends StatefulWidget {
   final PostModel postModel;
@@ -438,6 +403,7 @@ class _StickyPostReplyBarState extends State<StickyPostReplyBar> {
                               );
                             },
                             style: ElevatedButton.styleFrom(
+                              fixedSize: Size.fromHeight(40.0),
                               backgroundColor: primaryColor,
                               disabledBackgroundColor: primaryColor.withAlpha(
                                 (255 * 0.4).toInt(),
@@ -460,7 +426,11 @@ class _StickyPostReplyBarState extends State<StickyPostReplyBar> {
                                       fontSize: 13,
                                     ),
                                   )
-                                : SizedBox(height: 20, width: 20,child: CircularProgressIndicator()),
+                                : SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(),
+                                  ),
                           );
                         },
                       ),

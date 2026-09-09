@@ -31,7 +31,6 @@ class SearchRepository {
       final res = await _searchProvider.predictTypedWord(word);
       checkServerResponse(ServerResponseModel.fromMap(res));
       final data = List<Map<String, dynamic>>.from(res["data"]);
-
       return data.map((tags) => SuggetionModel.fromMap(tags)).toList();
     } catch (e) {
       rethrow;

@@ -14,7 +14,7 @@ class UserModel {
   final bool is_following;
   final String profile_img_url;
   final DateTime join_date;
-  final List<PostModel> posts;
+  final int post_count;
 
   UserModel({
     required this.user_id,
@@ -27,7 +27,7 @@ class UserModel {
     required this.is_following,
     required this.profile_img_url,
     required this.join_date,
-    this.posts = const [],
+    required this.post_count,
   });
 
   UserModel copyWith({
@@ -54,7 +54,7 @@ class UserModel {
       is_following: is_following ?? this.is_following,
       profile_img_url: profile_img_url ?? this.profile_img_url,
       join_date: join_date ?? this.join_date,
-      posts: posts ?? this.posts,
+      post_count: post_count,
     );
   }
 
@@ -70,24 +70,11 @@ class UserModel {
       'is_following': is_following,
       'profile_img_url': profile_img_url,
       'join_date': join_date.millisecondsSinceEpoch,
-      'posts': posts.map((post) => post.toMap()).toList(),
+      'post_count': post_count,
     };
   }
 
   factory UserModel.fromMap(Map<String, dynamic> map) {
-    final rawPosts = map['posts'];
-    final parsedPosts = rawPosts is List
-        ? rawPosts
-              .map((post) {
-                if (post is Map) {
-                  return PostModel.fromMap(Map<String, dynamic>.from(post));
-                }
-                return null;
-              })
-              .whereType<PostModel>()
-              .toList()
-        : <PostModel>[];
-
     return UserModel(
       user_id: map['user_id'] as int,
       name: map['name'] != null ? map['name'] as String : null,
@@ -103,7 +90,7 @@ class UserModel {
               (map['join_date'] as String).replaceFirst(' ', 'T'),
             ).toLocal()
           : DateTime.now(),
-      posts: parsedPosts,
+      post_count: map["post_count"] as int,
     );
   }
 
@@ -131,7 +118,7 @@ class UserModel {
         other.is_following == is_following &&
         other.profile_img_url == profile_img_url &&
         other.join_date == join_date &&
-        other.posts == posts;
+        other.post_count == post_count;
   }
 
   @override
@@ -146,6 +133,6 @@ class UserModel {
         is_following.hashCode ^
         profile_img_url.hashCode ^
         join_date.hashCode ^
-        posts.hashCode;
+        post_count.hashCode;
   }
 }

@@ -11,6 +11,7 @@ class Routes {
   static String profile(String username) => "/profile/$username";
 
   static const String post = "/post";
+  static const String mediaPreview = "/media/preview";
   static const String uploadPost = "/post/upload";
   static const String bookmarks = "/bookmarks";
   static const String likedPosts = "/liked-posts";

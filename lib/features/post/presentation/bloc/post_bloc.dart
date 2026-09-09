@@ -24,6 +24,7 @@ class PostBloc extends Bloc<PostEvent, PostState> {
     Emitter<PostState> emit,
   ) async {
     try {
+      emit(PostUploadProgessState());
       final uploadModel = event.uploadPostModel;
       await _postRepository.uploadPost({
         "post_title": uploadModel.text?.trim() ?? '',
@@ -70,6 +71,7 @@ class PostBloc extends Bloc<PostEvent, PostState> {
     try {
       emit(PostReplyFetchState().copyWith(isPostsLoading: true));
       final replies = await _postRepository.fetchReplies(event.postId);
+
       emit(
         PostReplyFetchState().copyWith(isPostsLoading: false, posts: replies),
       );

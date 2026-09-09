@@ -33,7 +33,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       final email = event.email;
       final password = event.password;
-      if (email.isEmpty || password.length < 6) {
+      if (email.isEmpty || password.length < 4) {
         return emit(
           AuthFailureState("Password length must not be less than 6"),
         );

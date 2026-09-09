@@ -7,19 +7,21 @@ import 'post_video_player.dart';
 class PostMediaWidget extends StatelessWidget {
   final String mediaUrl;
   final String mediaType; // "image" or "video"
+  final bool isBool;
   const PostMediaWidget({
     super.key,
     required this.mediaUrl,
     required this.mediaType,
+    this.isBool = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      constraints: BoxConstraints(maxHeight: 300.0, minHeight: 0),
+      constraints: BoxConstraints(maxHeight: 260.0, minHeight: 0),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20.0),
+        borderRadius: isBool ? null : BorderRadius.circular(20.0),
         border: Border.all(color: Theme.of(context).dividerColor),
         color: AppColors.mediaPlaceholderColor,
       ),

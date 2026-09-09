@@ -43,7 +43,7 @@ class _ParentPostWidgetState extends State<ParentPostWidget>
     return GestureDetector(
       onTap: () {}, // ON CLICK FUNCTIONALITY FOR POST WIDGET, IF NEEDED
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
+        // padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12.0),
           border: Border.all(color: Theme.of(context).dividerColor, width: 0.6),
@@ -51,22 +51,22 @@ class _ParentPostWidgetState extends State<ParentPostWidget>
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // User Avatar
-            GestureDetector(
-              onTap: () => context.push(
-                Routes.profile(widget.parentPostModel.user.username),
-              ),
-              child: CircleAvatar(
-                radius: 20,
-                backgroundColor: Theme.of(
-                  context,
-                ).colorScheme.surfaceContainerHigh,
-                backgroundImage: CachedNetworkImageProvider(
-                  widget.parentPostModel.user.profileImgUrl,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
+            // // User Avatar
+            // GestureDetector(
+            //   onTap: () => context.push(
+            //     Routes.profile(widget.parentPostModel.user.username),
+            //   ),
+            //   child: CircleAvatar(
+            //     radius: 20,
+            //     backgroundColor: Theme.of(
+            //       context,
+            //     ).colorScheme.surfaceContainerHigh,
+            //     backgroundImage: CachedNetworkImageProvider(
+            //       widget.parentPostModel.user.profileImgUrl,
+            //     ),
+            //   ),
+            // ),
+            // const SizedBox(width: 10),
 
             // Post Content
             Expanded(
@@ -75,66 +75,102 @@ class _ParentPostWidgetState extends State<ParentPostWidget>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // User Header Row
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
+                  Padding(
+                    padding: const EdgeInsets.all(10.0),
+                    child: Row(
+                      children: [
+                        // User Avatar
+                        GestureDetector(
                           onTap: () => context.push(
                             Routes.profile(
                               widget.parentPostModel.user.username,
                             ),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "@${widget.parentPostModel.user.username}",
-                                style: Theme.of(context).textTheme.titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                          child: CircleAvatar(
+                            radius: 20,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHigh,
+                            backgroundImage: CachedNetworkImageProvider(
+                              widget.parentPostModel.user.profileImgUrl,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => context.push(
+                              Routes.profile(
+                                widget.parentPostModel.user.username,
                               ),
-                              if (widget.parentPostModel.user.name != null)
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Text(
-                                  widget.parentPostModel.user.name!,
-                                  style: Theme.of(context).textTheme.bodySmall,
+                                  "@${widget.parentPostModel.user.username}",
+                                  style: Theme.of(context).textTheme.titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.w700),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                            ],
+                                if (widget.parentPostModel.user.name != null)
+                                  Text(
+                                    widget.parentPostModel.user.name!,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      Text(
-                        formatNotificationTime(
-                          widget.parentPostModel.post.created_at,
+                        Text(
+                          formatNotificationTime(
+                            widget.parentPostModel.post.created_at,
+                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: Theme.of(context).hintColor),
                         ),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).hintColor,
-                        ),
-                      ),
-                      // Post Options Button
-                    ],
+                        // Post Options Button
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
 
                   // Collapsible Body Text with #hashtag & @mention parsing
-                  if (widget.parentPostModel.post.text != null &&
-                      widget.parentPostModel.post.text!.isNotEmpty)
-                    _ExpandableParsedText(
-                      text: widget.parentPostModel.post.text!,
-                      characterLimit: 200,
-                    ),
+                  Padding(
+                    padding: EdgeInsetsGeometry.symmetric(horizontal: 10),
+                    child:
+                        (widget.parentPostModel.post.text != null &&
+                            widget.parentPostModel.post.text!.isNotEmpty)
+                        ? _ExpandableParsedText(
+                            text: widget.parentPostModel.post.text!,
+                            characterLimit: 200,
+                          )
+                        : null,
+                  ),
+                  const SizedBox(height: 6),
+                  // if (widget.parentPostModel.post.text != null &&
+                  //     widget.parentPostModel.post.text!.isNotEmpty)
+                  //   _ExpandableParsedText(
+                  //     text: widget.parentPostModel.post.text!,
+                  //     characterLimit: 200,
+                  //   ),
 
                   // Media Attachment
                   if (widget.parentPostModel.post.post_media_url != null &&
                       widget.parentPostModel.post.file_type != null) ...[
                     const SizedBox(height: 8),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                       child: PostMediaWidget(
                         mediaUrl: widget.parentPostModel.post.post_media_url!,
                         mediaType: widget.parentPostModel.post.file_type!,
+                        isBool: true,
                       ),
                     ),
                   ],

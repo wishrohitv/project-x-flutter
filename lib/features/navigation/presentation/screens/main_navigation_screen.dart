@@ -43,50 +43,52 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       key: appDrawerScaffoldKey,
       drawer: const DrawerMenu(),
       body: widget.statefulNavigationShell,
-      bottomNavigationBar: BlocBuilder<NavigationBloc, NavigationState>(
-        builder: (context, state) {
-          return ClipRect(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              height: state.showBottomBar ? 56 : 0,
-              padding: const EdgeInsets.only(top: 2.0),
-              decoration: BoxDecoration(
-                color: Theme.of(context).scaffoldBackgroundColor,
-                border: Border(
-                  top: BorderSide(
-                    width: 0.5,
-                    color: Theme.of(context).dividerColor,
+      bottomNavigationBar: SafeArea(
+        child: BlocBuilder<NavigationBloc, NavigationState>(
+          builder: (context, state) {
+            return ClipRect(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                height: state.showBottomBar ? 56 : 0,
+                padding: const EdgeInsets.only(top: 2.0),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  border: Border(
+                    top: BorderSide(
+                      width: 0.5,
+                      color: Theme.of(context).dividerColor,
+                    ),
                   ),
                 ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    BottomButton(
+                      icon: EneftyIcons.home_3_outline,
+                      onTap: () => _onTabTap(0),
+                      isSelected: _currentIndex == 0,
+                    ),
+                    BottomButton(
+                      icon: EneftyIcons.search_normal_outline,
+                      onTap: () => _onTabTap(1),
+                      isSelected: _currentIndex == 1,
+                    ),
+                    BottomButton(
+                      icon: EneftyIcons.notification_bing_outline,
+                      onTap: () => _onTabTap(2),
+                      isSelected: _currentIndex == 2,
+                    ),
+                    BottomButton(
+                      icon: EneftyIcons.archive_book_outline,
+                      onTap: () => _onTabTap(3),
+                      isSelected: _currentIndex == 3,
+                    ),
+                  ],
+                ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  BottomButton(
-                    icon: EneftyIcons.home_3_outline,
-                    onTap: () => _onTabTap(0),
-                    isSelected: _currentIndex == 0,
-                  ),
-                  BottomButton(
-                    icon: EneftyIcons.search_normal_outline,
-                    onTap: () => _onTabTap(1),
-                    isSelected: _currentIndex == 1,
-                  ),
-                  BottomButton(
-                    icon: EneftyIcons.notification_bing_outline,
-                    onTap: () => _onTabTap(2),
-                    isSelected: _currentIndex == 2,
-                  ),
-                  BottomButton(
-                    icon: EneftyIcons.archive_book_outline,
-                    onTap: () => _onTabTap(3),
-                    isSelected: _currentIndex == 3,
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
       floatingActionButton: BlocBuilder<NavigationBloc, NavigationState>(
         builder: (context, state) {

@@ -1,6 +1,6 @@
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:memer_in/features/search/data/models/domain/suggetion_model.dart';
+import '../../data/models/domain/suggetion_model.dart';
 
 class AutocompleteSearchField extends StatelessWidget {
   final String initalText;
@@ -32,6 +32,13 @@ class AutocompleteSearchField extends StatelessWidget {
               decoration: InputDecoration(
                 hintText: "Search People, Topics",
                 border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(horizontal: 4.0),
+                fillColor: Theme.of(
+                  context,
+                ).primaryColor.withValues(alpha: .01),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
                 suffixIcon: IconButton(
                   onPressed: () => onSearchClick(textEditingController.text),
                   icon: Icon(Icons.search),

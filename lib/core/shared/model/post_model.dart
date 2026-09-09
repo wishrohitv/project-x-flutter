@@ -58,9 +58,7 @@ class ParentPostPreviewModel {
   factory ParentPostPreviewModel.fromMap(Map<String, dynamic> map) {
     return ParentPostPreviewModel(
       post_id: map['post_id'] as int,
-      text: map['title'] != null
-          ? map['title'] as String
-          : null, // TODO:fix it from backend return text instead of title
+      text: map['text'] != null ? map['text'] as String : null,
       file_type: map['file_type'] != null ? map['file_type'] as String : null,
       file_extension: map['file_extension'] != null
           ? map['file_extension'] as String
@@ -329,7 +327,9 @@ class PostModel {
       is_deleted: postMap['is_deleted'] as bool? ?? false,
       user: User.fromMap(postMap['user'] as Map<String, dynamic>),
       replies_count: postMap['replies_count'] as int? ?? 0,
-      parent_post: postMap["parent_post"]['status'] == 200
+      parent_post:
+          postMap["parent_post"] != null &&
+              postMap["parent_post"]['status'] == 200
           ? ParentPostModel.fromMap(
               Map<String, dynamic>.from(postMap['parent_post']["data"] as Map),
             )

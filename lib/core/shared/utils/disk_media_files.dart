@@ -13,23 +13,21 @@ Future<List<File>> loadDiskMedia({String defaultDir = "Download"}) async {
     }
 
     Directory? path = Platform.isAndroid
-        ? Directory("/storage/emulated/0")
+        ? Directory("/storage/emulated/0/Download}")
         : Directory("/home/${Platform.environment['USER']}/Downloads");
     files = path.listSync(recursive: true);
 
     // print(files);
 
-    files.forEach((p) {
+    for (var p in files) {
       final f = lookupMimeType(p.path);
-      // print(f);
-      if (p is Directory) {
-        // print("Directoryt $p");
-      }
+
+      if (p is Directory) {}
       final allowed = ["image/jpeg", "image/webp", "image/png"];
       if (allowed.contains(f)) {
         diskMediaFiles.add(File(p.path));
       }
-    });
+    }
     return diskMediaFiles;
   } on Exception catch (_) {
     rethrow;

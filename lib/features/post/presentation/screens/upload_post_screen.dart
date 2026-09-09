@@ -4,46 +4,12 @@ import 'package:enefty_icons/enefty_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/shared/widgets/dialogs/media_picker_fulldialog.dart';
+import '../../../../core/shared/widgets/highlight_text_controller.dart';
 import '../bloc/post_bloc.dart';
 import '../../data/models/ui/upload_post_model.dart';
 import '../widgets/recent_media_picker.dart';
 
 /// Highlights hashtags (#word) and mentions (@word) on the fly
-class HighlightTextEditingController extends TextEditingController {
-  final TextStyle highlightStyle;
-
-  HighlightTextEditingController({super.text, required this.highlightStyle});
-
-  @override
-  TextSpan buildTextSpan({
-    required BuildContext context,
-    TextStyle? style,
-    required bool withComposing,
-  }) {
-    final List<InlineSpan> children = [];
-    final RegExp pattern = RegExp(r'([#@][\w_]+)');
-
-    text.splitMapJoin(
-      pattern,
-      onMatch: (Match match) {
-        children.add(
-          TextSpan(
-            text: match[0],
-            style: style?.merge(highlightStyle) ?? highlightStyle,
-          ),
-        );
-        return '';
-      },
-      onNonMatch: (String nonMatch) {
-        children.add(TextSpan(text: nonMatch, style: style));
-        return '';
-      },
-    );
-
-    return TextSpan(style: style, children: children);
-  }
-}
-
 class UploadPostScreen extends StatefulWidget {
   const UploadPostScreen({super.key});
 
@@ -274,6 +240,9 @@ class _UploadPostScreenState extends State<UploadPostScreen> {
                     style: FilledButton.styleFrom(
                       shape: const StadiumBorder(),
                       padding: const EdgeInsets.symmetric(horizontal: 20),
+                      backgroundColor: !isLoading
+                          ? Theme.of(context).primaryColor
+                          : null,
                     ),
                     child: isLoading
                         ? const SizedBox(
@@ -329,7 +298,7 @@ class _UploadPostScreenState extends State<UploadPostScreen> {
                         color: _isNsfw ? theme.colorScheme.error : null,
                       ),
                       label: Text(
-                        "NSFW 18+",
+                        "NSFW",
                         style: TextStyle(
                           color: _isNsfw ? theme.colorScheme.error : null,
                           fontWeight: _isNsfw
