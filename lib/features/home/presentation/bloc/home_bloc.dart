@@ -33,7 +33,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     if (!event.reset && currentState is HomeSuccessState) {
       emit(currentState.copyWith(isLoadingMore: true, error: ''));
     }
-    // try {
+    try {
       const pageSize = 10;
       final posts = await _homeRepository.getHomeFeed(
         type: event.type,
@@ -51,19 +51,19 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           hasMore: posts.length == pageSize,
         ),
       );
-    // } catch (error) {
-    //   if (event.reset) {
-    //     emit(HomeFailureState(errorMessage(error)));
-    //   } else if (state is HomeSuccessState) {
-    //     emit(
-    //       (state as HomeSuccessState).copyWith(
-    //         isLoadingMore: false,
-    //         error: errorMessage(error),
-    //       ),
-    //     );
-    //   }
-    // } finally {
-    //   if (!event.completer.isCompleted) event.completer.complete();
-    // }
+    } catch (error) {
+      if (event.reset) {
+        emit(HomeFailureState(errorMessage(error)));
+      } else if (state is HomeSuccessState) {
+        emit(
+          (state as HomeSuccessState).copyWith(
+            isLoadingMore: false,
+            error: errorMessage(error),
+          ),
+        );
+      }
+    } finally {
+      if (!event.completer.isCompleted) event.completer.complete();
+    }
   }
 }
