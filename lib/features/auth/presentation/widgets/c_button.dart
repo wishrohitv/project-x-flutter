@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
+/// Full-width primary button. While [isLoading] it shows a spinner and
+/// ignores taps, which also prevents a double submit.
 class CButton extends StatelessWidget {
-  final String text;
-  final VoidCallback onPressed;
-  final bool isLoading;
   const CButton({
     super.key,
     required this.text,
@@ -11,38 +10,34 @@ class CButton extends StatelessWidget {
     this.isLoading = false,
   });
 
+  final String text;
+
+  /// Null disables the button.
+  final VoidCallback? onPressed;
+  final bool isLoading;
+
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: isLoading ? null : onPressed,
-      borderRadius: BorderRadius.circular(20.0),
-      child: Ink(
-        height: 50.0,
-        padding: EdgeInsets.all(12.0),
-        decoration: BoxDecoration(
-          color: isLoading
-              ? Theme.of(context).primaryColor.withAlpha(128)
-              : Theme.of(context).primaryColor,
-          borderRadius: BorderRadius.circular(20.0),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            isLoading
-                ? SizedBox(
-                    width: 21.0,
-                    height: 21.0,
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                : Text(
-                    text,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleMedium?.copyWith(color: Colors.white),
-                  ),
-          ],
-        ),
-      ),
+    final colors = Theme.of(context).colorScheme;
+    // Size, shape and colors come from the app's ElevatedButton theme.
+    return ElevatedButton(
+      onPressed: isLoading ? null : onPressed,
+      style: isLoading
+          ? ElevatedButton.styleFrom(
+              disabledBackgroundColor: colors.primary.withValues(alpha: 0.6),
+              disabledForegroundColor: colors.onPrimary,
+            )
+          : null,
+      child: isLoading
+          ? SizedBox.square(
+              dimension: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: colors.onPrimary,
+                semanticsLabel: text,
+              ),
+            )
+          : Text(text),
     );
   }
 }

@@ -1,34 +1,34 @@
-import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../cubits/app_user_cubit.dart';
+import 'user_avatar.dart';
 
+/// Key of the navigation shell's [Scaffold], which owns the app drawer.
 final GlobalKey<ScaffoldState> appDrawerScaffoldKey =
     GlobalKey<ScaffoldState>();
 
+/// The signed-in user's avatar (a person icon for guests). Opens the drawer.
 class AppDrawerProfile extends StatelessWidget {
   const AppDrawerProfile({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final user = context.select((AppUserCubit appUser) => appUser.user);
     return IconButton(
-      onPressed: () {
-        appDrawerScaffoldKey.currentState?.openDrawer();
-      },
-      icon: BlocBuilder<AppUserCubit, AppUserState>(
-        builder: (context, state) {
-          if (state is AppUserLoggedInState) {
-            return CircleAvatar(
-              backgroundColor: Colors.transparent,
-              backgroundImage: CachedNetworkImageProvider(
-                state.userModel.profile_img_url,
+      tooltip: 'Open menu',
+      onPressed: () => appDrawerScaffoldKey.currentState?.openDrawer(),
+      icon: user == null
+          ? const Icon(LucideIcons.circleUser)
+          // The tooltip already names the button.
+          : ExcludeSemantics(
+              child: UserAvatar(
+                url: user.profileImgUrl,
+                name: user.displayName,
+                radius: 16,
               ),
-            );
-          }
-          return const CircleAvatar();
-        },
-      ),
+            ),
     );
   }
 }

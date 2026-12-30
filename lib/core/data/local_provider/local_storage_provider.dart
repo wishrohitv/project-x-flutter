@@ -1,50 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Small wrapper around SharedPreferences for tokens and the theme choice.
 class LocalStorageProvider {
-  static late SharedPreferences _sharedPreferences;
-
   LocalStorageProvider._();
 
+  static late SharedPreferences _prefs;
+
+  static const _accessTokenKey = 'access-token';
+  static const _refreshTokenKey = 'refresh-token';
+  static const _themeKey = 'theme';
+
   static Future<void> init() async {
-    _sharedPreferences = await SharedPreferences.getInstance();
+    _prefs = await SharedPreferences.getInstance();
   }
 
-  static String? get getAccessToken {
-    return _sharedPreferences.getString("access-token");
-  }
+  static String? get getAccessToken => _prefs.getString(_accessTokenKey);
 
-  static String? get getRefreshToken {
-    return _sharedPreferences.getString("refresh-token");
-  }
+  static String? get getRefreshToken => _prefs.getString(_refreshTokenKey);
 
-  static Future<bool> setAccessToken(String token) async {
-    return await _sharedPreferences.setString("access-token", token);
-  }
-
-  static Future<bool> setRefreshToken(String token) async {
-    return await _sharedPreferences.setString("refresh-token", token);
-  }
-
-  static Future<void> clearTokens() async {
-    await _sharedPreferences.remove("access-token");
-    await _sharedPreferences.remove("refresh-token");
-  }
-
-  static ThemeMode get getTheme {
-    var val = _sharedPreferences.getString("theme");
-    if (val == null) {
-      return ThemeMode.system;
-    } else if (val == ThemeMode.dark.name) {
-      return ThemeMode.dark;
-    } else if (val == ThemeMode.light.name) {
-      return ThemeMode.light;
-    } else {
-      return ThemeMode.system;
+  static Future<void> setTokens({
+    required String accessToken,
+    required String refreshToken,
+  }) async {
+    final saved = await Future.wait([
+      _prefs.setString(_accessTokenKey, accessToken),
+      _prefs.setString(_refreshTokenKey, refreshToken),
+    ]);
+    if (saved.contains(false)) {
+      throw StateError('Unable to save the login session');
     }
   }
 
-  static Future setThemeMode(ThemeMode mode) async {
-    return await _sharedPreferences.setString("theme", mode.name);
+  static Future<void> clearTokens() async {
+    await _prefs.remove(_accessTokenKey);
+    await _prefs.remove(_refreshTokenKey);
+  }
+
+  static ThemeMode get getTheme {
+    final value = _prefs.getString(_themeKey);
+    return ThemeMode.values.firstWhere(
+      (mode) => mode.name == value,
+      orElse: () => ThemeMode.system,
+    );
+  }
+
+  static Future<void> setThemeMode(ThemeMode mode) async {
+    await _prefs.setString(_themeKey, mode.name);
   }
 }

@@ -1,171 +1,249 @@
 import 'package:enefty_icons/enefty_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-void showShareOption(BuildContext context) {
-  final textTheme = Theme.of(context).textTheme;
-  final colorScheme = Theme.of(context).colorScheme;
+import '../../../constants/config.dart';
+import '../../model/post_model.dart';
+import '../../utils/app_snackbar.dart';
+import '../../utils/text_entities.dart';
 
-  showModalBottomSheet(
+/// Copies the post's web link and confirms with a snackbar.
+Future<void> copyPostLink(PostModel post) async {
+  try {
+    await Clipboard.setData(ClipboardData(text: Config.postLink(post.postId)));
+    showAppSnackBar('Link copied');
+  } catch (error) {
+    debugPrint('Copy failed: $error');
+    showAppSnackBar("Couldn't copy the link", isError: true);
+  }
+}
+
+/// Copy link, the system share sheet, and web share links for X, Facebook,
+/// WhatsApp, Reddit and Telegram. Works for guests too.
+Future<void> showShareSheet(BuildContext context, PostModel post) {
+  return showModalBottomSheet<void>(
     context: context,
-    isScrollControlled: true,
+    useRootNavigator: true,
     showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
-    builder: (context) {
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 16.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Sheet Title
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20.0,
-                  vertical: 4.0,
-                ),
-                child: Text("Share post", style: textTheme.titleMedium),
-              ),
-              const SizedBox(height: 12.0),
-
-              // Horizontal Share Destinations
-              SizedBox(
-                height: 96.0,
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  children: [
-                    ActionIconButton(
-                      icon: EneftyIcons.link_2_outline,
-                      text: "Copy link",
-                      backgroundColor: colorScheme.surfaceContainerHigh,
-                      iconColor: colorScheme.onSurface,
-                      onPressed: () {
-                        Navigator.pop(context);
-                        // Handle copy link action
-                      },
-                    ),
-                    ActionIconButton(
-                      icon: Icons.discord,
-                      text: "Discord",
-                      backgroundColor: const Color(0xFF5865F2),
-                      iconColor: Colors.white,
-                      onPressed: () {
-                        Navigator.pop(context);
-                        // Handle Discord share
-                      },
-                    ),
-                    ActionIconButton(
-                      icon: Icons.snapchat,
-                      text: "Snapchat",
-                      backgroundColor: const Color(0xFFFFFC00),
-                      iconColor: Colors.black,
-                      onPressed: () {
-                        Navigator.pop(context);
-                        // Handle Snapchat share
-                      },
-                    ),
-                    ActionIconButton(
-                      icon: Icons.facebook,
-                      text: "Facebook",
-                      backgroundColor: const Color(0xFF1877F2),
-                      iconColor: Colors.white,
-                      onPressed: () {
-                        Navigator.pop(context);
-                        // Handle Facebook share
-                      },
-                    ),
-                    ActionIconButton(
-                      icon: EneftyIcons.note_2_outline,
-                      text: "Keep Notes",
-                      backgroundColor: const Color(0xFFFBBC04),
-                      iconColor: Colors.black,
-                      onPressed: () {
-                        Navigator.pop(context);
-                        // Handle Google Keep share
-                      },
-                    ),
-                    ActionIconButton(
-                      icon: EneftyIcons.export_3_outline,
-                      text: "More",
-                      backgroundColor: colorScheme.surfaceContainerHigh,
-                      iconColor: colorScheme.onSurface,
-                      onPressed: () {
-                        Navigator.pop(context);
-                        // Trigger native device share sheet
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
+    builder: (sheetContext) => _ShareSheet(post: post),
   );
 }
 
-class ActionIconButton extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  final VoidCallback onPressed;
-  final Color? backgroundColor;
-  final Color? iconColor;
+class _ShareSheet extends StatelessWidget {
+  const _ShareSheet({required this.post});
 
-  const ActionIconButton({
-    super.key,
+  final PostModel post;
+
+  String get _link => Config.postLink(post.postId);
+
+  /// A short line about the post for the share text.
+  String get _snippet {
+    final text = (post.text ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (text.isEmpty) return 'Post by @${post.author.username} on memer.in';
+    final short = TextEntities.truncate(text, 100);
+    return short.length < text.length ? '$short…' : short;
+  }
+
+  Future<void> _shareWithSystem(BuildContext sheetContext) async {
+    Navigator.pop(sheetContext);
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          // share_plus rejects text and uri together, so the link goes in
+          // the text.
+          text: '$_snippet\n$_link',
+          subject: 'Post by @${post.author.username}',
+          // On web, fail instead of opening an email draft or a download,
+          // so the link can be copied below.
+          mailToFallbackEnabled: false,
+          downloadFallbackEnabled: false,
+        ),
+      );
+    } catch (error) {
+      debugPrint('System share unavailable: $error');
+      await copyPostLink(post);
+    }
+  }
+
+  Future<void> _openSite(
+    BuildContext sheetContext,
+    String name,
+    Uri uri,
+  ) async {
+    Navigator.pop(sheetContext);
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) showAppSnackBar("Couldn't open $name", isError: true);
+    } catch (error) {
+      debugPrint('Opening $name failed: $error');
+      showAppSnackBar("Couldn't open $name", isError: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final link = _link;
+    final snippet = _snippet;
+    final sites = <(String, Widget, Uri)>[
+      (
+        'X',
+        const Text(
+          'X',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+        ),
+        Uri(
+          scheme: 'https',
+          host: 'twitter.com',
+          path: '/intent/tweet',
+          queryParameters: {'text': snippet, 'url': link},
+        ),
+      ),
+      (
+        'Facebook',
+        const Icon(Icons.facebook),
+        Uri(
+          scheme: 'https',
+          host: 'www.facebook.com',
+          path: '/sharer/sharer.php',
+          queryParameters: {'u': link},
+        ),
+      ),
+      (
+        'WhatsApp',
+        const Icon(EneftyIcons.message_outline),
+        Uri(
+          scheme: 'https',
+          host: 'wa.me',
+          path: '/',
+          queryParameters: {'text': '$snippet $link'},
+        ),
+      ),
+      (
+        'Reddit',
+        const Icon(Icons.reddit),
+        Uri(
+          scheme: 'https',
+          host: 'www.reddit.com',
+          path: '/submit',
+          queryParameters: {'url': link, 'title': snippet},
+        ),
+      ),
+      (
+        'Telegram',
+        const Icon(Icons.telegram),
+        Uri(
+          scheme: 'https',
+          host: 't.me',
+          path: '/share/url',
+          queryParameters: {'url': link, 'text': snippet},
+        ),
+      ),
+    ];
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                'Share post',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 4,
+              runSpacing: 12,
+              children: [
+                _ShareTarget(
+                  label: 'Copy link',
+                  icon: const Icon(EneftyIcons.link_2_outline),
+                  onTap: () {
+                    Navigator.pop(context);
+                    copyPostLink(post);
+                  },
+                ),
+                _ShareTarget(
+                  label: 'Share…',
+                  icon: const Icon(EneftyIcons.share_outline),
+                  onTap: () => _shareWithSystem(context),
+                ),
+                for (final (name, icon, uri) in sites)
+                  _ShareTarget(
+                    label: name,
+                    icon: icon,
+                    onTap: () => _openSite(context, name, uri),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ShareTarget extends StatelessWidget {
+  const _ShareTarget({
+    required this.label,
     required this.icon,
-    required this.text,
-    required this.onPressed,
-    this.backgroundColor,
-    this.iconColor,
+    required this.onTap,
   });
+
+  final String label;
+  final Widget icon;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final effectiveBgColor =
-        backgroundColor ?? theme.colorScheme.surfaceContainerHigh;
-    final effectiveIconColor = iconColor ?? theme.colorScheme.onSurface;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(16),
-        child: SizedBox(
-          width: 72.0,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                height: 52.0,
-                width: 52.0,
-                decoration: BoxDecoration(
-                  color: effectiveBgColor,
-                  shape: BoxShape.circle,
+    final colors = theme.colorScheme;
+    return SizedBox(
+      width: 76,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerHigh,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: IconTheme.merge(
+                    data: IconThemeData(color: colors.onSurface, size: 24),
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(color: colors.onSurface),
+                      child: icon,
+                    ),
+                  ),
                 ),
-                child: Center(
-                  child: Icon(icon, size: 24.0, color: effectiveIconColor),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelMedium,
                 ),
-              ),
-              const SizedBox(height: 8.0),
-              Text(
-                text,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: theme.textTheme.bodySmall?.color,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

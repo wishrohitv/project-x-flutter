@@ -1,61 +1,105 @@
+import 'package:flutter/foundation.dart';
+
 import '../model/server_response_model.dart';
 
-class AppErrors<T> extends Error {
-  final String error;
-  final T? data;
+/// Base class for expected failures. [error] is safe to show to users.
+class AppErrors implements Exception {
+  AppErrors(this.error, {this.response});
 
-  AppErrors(this.error, [this.data]) : super();
+  final String error;
+  final ServerResponseModel? response;
+
+  int? get statusCode => response?.code;
 
   @override
-  String toString() => '$runtimeType: $error';
+  String toString() => error;
 }
 
+/// Returns a message that is safe to show to users.
 String errorMessage(Object error) {
   if (error is AppErrors) return error.error;
-  return error.toString();
+  debugPrint('Unexpected error: $error');
+  return 'Something went wrong. Please try again.';
 }
 
-String _description(ServerResponseModel? response, String fallback) {
-  return response?.description.trim().isNotEmpty == true
-      ? response!.description
-      : fallback;
+String _pick(ServerResponseModel? response, String fallback) {
+  final description = response?.description.trim() ?? '';
+  return description.isNotEmpty ? description : fallback;
 }
 
-class InternetConnectionError extends AppErrors<void> {
-  InternetConnectionError() : super('No internet connection found');
+/// The device could not reach the server.
+class InternetConnectionError extends AppErrors {
+  InternetConnectionError([
+    super.error = "Can't reach the server. Check your connection.",
+  ]);
 }
 
-class BadRequestError extends AppErrors<ServerResponseModel> {
-  BadRequestError(ServerResponseModel message)
-    : super(_description(message, 'Bad request error'), message);
+/// Input rejected on the device before any request was sent.
+class ValidationError extends AppErrors {
+  ValidationError(super.message);
 }
 
-class UnAuthorizedError extends AppErrors<ServerResponseModel> {
-  UnAuthorizedError([ServerResponseModel? message])
-    : super(_description(message, 'Unauthorized error'), message);
+class BadRequestError extends AppErrors {
+  BadRequestError([ServerResponseModel? response])
+    : super(_pick(response, 'The request was not valid.'), response: response);
 }
 
-class ForbiddenError extends AppErrors<ServerResponseModel> {
-  ForbiddenError(ServerResponseModel message)
-    : super(_description(message, 'Access revoked'), message);
+class UnAuthorizedError extends AppErrors {
+  UnAuthorizedError([ServerResponseModel? response])
+    : super(_pick(response, 'Please log in to continue.'), response: response);
 }
 
-class ResourceNotFoundError extends AppErrors<ServerResponseModel> {
-  ResourceNotFoundError([ServerResponseModel? message])
-    : super(_description(message, 'Resource not found'), message);
+class ForbiddenError extends AppErrors {
+  ForbiddenError([ServerResponseModel? response])
+    : super(
+        _pick(response, "You don't have access to this."),
+        response: response,
+      );
 }
 
-class RateLimitError extends AppErrors<ServerResponseModel> {
-  RateLimitError([ServerResponseModel? message])
-    : super(_description(message, 'Limit exceeded'), message);
+/// The account exists but its email address is not verified yet.
+class AccountNotVerifiedError extends ForbiddenError {
+  AccountNotVerifiedError([super.response]);
 }
 
-class InternalServerError extends AppErrors<ServerResponseModel> {
-  InternalServerError([ServerResponseModel? message])
-    : super(_description(message, 'Server error'), message);
+class ResourceNotFoundError extends AppErrors {
+  ResourceNotFoundError([ServerResponseModel? response])
+    : super(_pick(response, 'Not found.'), response: response);
 }
 
-class UnhandledError extends AppErrors<ServerResponseModel> {
-  UnhandledError([ServerResponseModel? message])
-    : super(_description(message, 'Unhandled error'), message);
+class ConflictError extends AppErrors {
+  ConflictError([ServerResponseModel? response])
+    : super(_pick(response, 'That already happened.'), response: response);
+}
+
+class PayloadTooLargeError extends AppErrors {
+  PayloadTooLargeError([ServerResponseModel? response])
+    : super(
+        'The file is too large to upload.',
+        response: response,
+      );
+}
+
+class RateLimitError extends AppErrors {
+  RateLimitError([ServerResponseModel? response])
+    : super(
+        _pick(response, "You're going too fast. Try again in a minute."),
+        response: response,
+      );
+}
+
+class InternalServerError extends AppErrors {
+  InternalServerError([ServerResponseModel? response])
+    : super(
+        _pick(response, 'The server ran into a problem. Please try again.'),
+        response: response,
+      );
+}
+
+class UnhandledError extends AppErrors {
+  UnhandledError([ServerResponseModel? response])
+    : super(
+        _pick(response, 'Something went wrong. Please try again.'),
+        response: response,
+      );
 }

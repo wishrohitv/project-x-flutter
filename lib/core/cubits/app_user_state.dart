@@ -1,11 +1,27 @@
 part of 'app_user_cubit.dart';
 
-abstract class AppUserState {}
+sealed class AppUserState extends Equatable {
+  const AppUserState();
 
-class AppUserLoggedInState extends AppUserState {
-  final UserModel userModel;
-
-  AppUserLoggedInState(this.userModel);
+  @override
+  List<Object?> get props => [];
 }
 
-class AppUserInitialState extends AppUserState {}
+/// The startup session check hasn't finished yet.
+final class AppUserCheckingState extends AppUserState {
+  const AppUserCheckingState();
+}
+
+/// Nobody is signed in. Public screens are still available.
+final class AppUserGuestState extends AppUserState {
+  const AppUserGuestState();
+}
+
+final class AppUserLoggedInState extends AppUserState {
+  const AppUserLoggedInState(this.userModel);
+
+  final UserModel userModel;
+
+  @override
+  List<Object?> get props => [userModel];
+}

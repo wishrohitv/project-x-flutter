@@ -1,182 +1,372 @@
-import 'dart:io';
-
-import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/cubits/app_user_cubit.dart';
-import '../../../../core/shared/widgets/dialogs/media_picker_fulldialog.dart';
-import '../../../../features/auth/presentation/widgets/c_button.dart';
-import '../../../post/presentation/widgets/recent_media_picker.dart';
-import '../bloc/profile_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-class EditProfileScreen extends StatefulWidget {
+import '../../../../core/cubits/app_user_cubit.dart';
+import '../../../../core/data/networks/upload_file.dart';
+import '../../../../core/router/routes.dart';
+import '../../../../core/shared/media/media_picker.dart';
+import '../../../../core/shared/model/user_model.dart';
+import '../../../../core/shared/utils/app_errors.dart';
+import '../../../../core/shared/utils/app_snackbar.dart';
+import '../../../../core/shared/utils/validators.dart';
+import '../../../../core/shared/widgets/dialogs/confirm_dialog.dart';
+import '../../../../core/shared/widgets/state_views.dart';
+import '../../../../core/shared/widgets/user_avatar.dart';
+import '../../data/models/profile_update.dart';
+import '../cubit/edit_profile_cubit.dart';
+import '../widgets/profile_header.dart';
+
+/// Edits the signed-in user's name, bio, country and photo.
+///
+/// Pops with `true` when something was saved.
+class EditProfileScreen extends StatelessWidget {
   const EditProfileScreen({super.key});
 
   @override
-  State<EditProfileScreen> createState() => _EditProfileScreenState();
+  Widget build(BuildContext context) {
+    return BlocBuilder<AppUserCubit, AppUserState>(
+      // Rebuild only when someone else signs in or out, not after each save.
+      buildWhen: (previous, current) =>
+          previous.runtimeType != current.runtimeType ||
+          (previous is AppUserLoggedInState &&
+              current is AppUserLoggedInState &&
+              previous.userModel.userId != current.userModel.userId),
+      builder: (context, state) => switch (state) {
+        AppUserLoggedInState(:final userModel) => _EditProfileForm(
+          key: ValueKey(userModel.userId),
+          user: userModel,
+        ),
+        AppUserCheckingState() => const _PlainScaffold(child: LoadingView()),
+        AppUserGuestState() => _PlainScaffold(
+          child: MessageView(
+            message: 'Log in to edit your profile',
+            icon: LucideIcons.user,
+            actionLabel: 'Log in',
+            onAction: () => context.push(Routes.login),
+          ),
+        ),
+      },
+    );
+  }
 }
 
-class _EditProfileScreenState extends State<EditProfileScreen> {
-  late final TextEditingController _nameController;
-  late final TextEditingController _bioController;
-  late final TextEditingController _countryController;
-  File? _profileImage;
+class _PlainScaffold extends StatelessWidget {
+  const _PlainScaffold({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Edit profile')),
+      body: child,
+    );
+  }
+}
+
+class _EditProfileForm extends StatefulWidget {
+  const _EditProfileForm({super.key, required this.user});
+
+  /// The signed-in user when the screen opened.
+  final UserModel user;
+
+  @override
+  State<_EditProfileForm> createState() => _EditProfileFormState();
+}
+
+class _EditProfileFormState extends State<_EditProfileForm> {
+  static const _avatarRadius = 48.0;
+
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _name;
+  late final TextEditingController _bio;
+  late final TextEditingController _country;
+  late final EditProfileCubit _cubit;
+
+  /// A new photo that hasn't been uploaded yet.
+  UploadFile? _photo;
+  bool _picking = false;
 
   @override
   void initState() {
     super.initState();
-    final userState = context.read<AppUserCubit>().state;
-    final name = userState is AppUserLoggedInState
-        ? userState.userModel.name
-        : '';
-    _nameController = TextEditingController(text: name ?? '');
-    _bioController = TextEditingController(
-      text: userState is AppUserLoggedInState
-          ? userState.userModel.bio ?? ''
-          : '',
-    );
-    _countryController = TextEditingController(
-      text: userState is AppUserLoggedInState
-          ? userState.userModel.country
-          : '',
-    );
+    final user = widget.user;
+    _name = TextEditingController(text: user.name ?? '');
+    _bio = TextEditingController(text: user.bio ?? '');
+    _country = TextEditingController(text: user.country ?? '');
+    for (final controller in [_name, _bio, _country]) {
+      controller.addListener(_onTextChanged);
+    }
+    _cubit = EditProfileCubit(context.read<AppUserCubit>(), user: user);
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _bioController.dispose();
-    _countryController.dispose();
+    _name.dispose();
+    _bio.dispose();
+    _country.dispose();
+    _cubit.close();
     super.dispose();
   }
 
-  void _selectImage(File file) {
-    setState(() => _profileImage = file);
+  // Updates the Save buttons as the user types.
+  void _onTextChanged() => setState(() {});
+
+  /// The text fields that differ from what the server has.
+  ProfileUpdate _changes(UserModel saved) {
+    String? changed(TextEditingController field, String? current) {
+      final value = field.text.trim();
+      return value == (current ?? '').trim() ? null : value;
+    }
+
+    return ProfileUpdate(
+      name: changed(_name, saved.name),
+      bio: changed(_bio, saved.bio),
+      country: changed(_country, saved.country),
+    );
   }
 
-  void saveChanges() {
-    final name = _nameController.text.trim();
-    final bio = _bioController.text.trim();
-    final country = _countryController.text.trim();
-    if (name.isEmpty ||
-        bio.isEmpty ||
-        country.isEmpty ||
-        _profileImage == null) {
-      print(name);
-      print(bio);
-      print(country);
-      print(_profileImage);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You haven\'t made any changes')),
-      );
+  bool _hasChanges(UserModel saved) =>
+      _photo != null || !_changes(saved).isEmpty;
+
+  Future<void> _pickPhoto(Future<UploadFile?> Function() pick) async {
+    if (_picking || _cubit.state.isSaving) return;
+    setState(() => _picking = true);
+    UploadFile? file;
+    try {
+      file = await pick();
+    } catch (error) {
+      showAppSnackBar(errorMessage(error), isError: true);
+    }
+    if (!mounted) return;
+    setState(() => _picking = false);
+    if (file == null) return;
+    final problem = MediaPicker.validateForProfile(file);
+    if (problem != null) {
+      showAppSnackBar(problem, isError: true);
       return;
     }
-    context.read<ProfileBloc>().add(
-      ProfileUpdateRequestedEvent(
-        name: name,
-        bio: bio,
-        country: country,
-        profileImage: _profileImage,
-      ),
+    setState(() => _photo = file);
+  }
+
+  Future<void> _save() async {
+    final state = _cubit.state;
+    if (state.isSaving || !_hasChanges(state.saved)) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+    await _cubit.save(_changes(state.saved), photo: _photo);
+  }
+
+  void _onSaveResult(BuildContext context, EditProfileState state) {
+    switch (state.status) {
+      case EditProfileStatus.saved:
+        showAppSnackBar('Profile updated');
+        _leave(saved: true);
+      case EditProfileStatus.photoFailed:
+        // The text was saved; the photo stays selected so Save retries it.
+        showAppSnackBar(
+          "Profile saved, but the photo couldn't be uploaded: ${state.error}",
+          isError: true,
+        );
+      case EditProfileStatus.failed:
+        showAppSnackBar(
+          state.error ?? 'Something went wrong. Please try again.',
+          isError: true,
+        );
+      case EditProfileStatus.editing || EditProfileStatus.saving:
+        break;
+    }
+  }
+
+  void _leave({required bool saved}) {
+    if (context.canPop()) {
+      context.pop(saved);
+    } else {
+      context.go(Routes.profile(widget.user.username));
+    }
+  }
+
+  Future<void> _confirmDiscard() async {
+    final discard = await showConfirmDialog(
+      context,
+      title: 'Discard changes?',
+      message: "Your changes haven't been saved.",
+      confirmLabel: 'Discard',
+      destructive: true,
     );
+    if (!discard || !mounted) return;
+    // Text may already be saved after a failed photo upload.
+    _leave(saved: _cubit.state.saved != widget.user);
   }
 
   @override
   Widget build(BuildContext context) {
-    final userState = context.watch<AppUserCubit>().state;
-    if (userState is! AppUserLoggedInState) {
-      return const Scaffold(body: Center(child: Text('Please log in first')));
-    }
-    final user = userState.userModel;
-
-    return BlocListener<ProfileBloc, ProfileState>(
-      listener: (context, state) {
-        if (state is ProfileUpdateSuccessState) {
-          context.read<ProfileBloc>().add(
-            ProfileFetchEvent(username: user.username),
-          );
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Profile updated')));
-          context.pop();
-        } else if (state is ProfileUpdateFailureState) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(state.message)));
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Edit profile'),
-          actions: [
-            IconButton(
-              tooltip: 'Save profile',
-              onPressed: () => saveChanges(),
-              icon: const Icon(Icons.check),
+    return BlocConsumer<EditProfileCubit, EditProfileState>(
+      bloc: _cubit,
+      listenWhen: (previous, current) => previous.status != current.status,
+      listener: _onSaveResult,
+      builder: (context, state) {
+        final saving = state.isSaving;
+        final canSave = !saving && _hasChanges(state.saved);
+        return PopScope<Object?>(
+          canPop: !saving && !_hasChanges(state.saved),
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop || _cubit.state.isSaving) return;
+            _confirmDiscard();
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              title: const Text('Edit profile'),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: TextButton(
+                    onPressed: canSave ? _save : null,
+                    child: const Text('Save'),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Center(
-              child: Stack(
-                alignment: Alignment.bottomRight,
-                children: [
-                  CircleAvatar(
-                    radius: 58,
-                    backgroundImage: _profileImage != null
-                        ? FileImage(_profileImage!)
-                        : CachedNetworkImageProvider(user.profile_img_url),
-                  ),
-                  IconButton.filled(
-                    tooltip: 'Change profile image',
-                    onPressed: () async {
-                      await showFullMediaPickerDialog(context, _selectImage);
-                    },
-                    icon: const Icon(Icons.camera_alt_outlined),
-                  ),
-                ],
+            body: Form(
+              key: _formKey,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final side = profileSidePadding(constraints.maxWidth);
+                  // Not a ListView: every field must stay mounted so the
+                  // form can validate all of them.
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(side, 24, side, 32),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(child: _buildAvatar(state.saved)),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: saving || _picking
+                                  ? null
+                                  : () => _pickPhoto(MediaPicker.pickImage),
+                              icon: const Icon(LucideIcons.image, size: 18),
+                              label: const Text('Choose photo'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: saving || _picking
+                                  ? null
+                                  : () => _pickPhoto(
+                                      () => MediaPicker.capturePhoto(context),
+                                    ),
+                              icon: const Icon(LucideIcons.camera, size: 18),
+                              label: const Text('Take photo'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        TextFormField(
+                          controller: _name,
+                          readOnly: saving,
+                          maxLength: ProfileUpdate.maxNameLength,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(labelText: 'Name'),
+                          validator: (value) {
+                            final text = value?.trim() ?? '';
+                            // The name can't be cleared once it is set.
+                            if (text.isEmpty &&
+                                (state.saved.name ?? '').trim().isNotEmpty) {
+                              return 'Enter a name';
+                            }
+                            return Validators.name(text);
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _bio,
+                          readOnly: saving,
+                          minLines: 3,
+                          maxLines: 6,
+                          maxLength: ProfileUpdate.maxBioLength,
+                          keyboardType: TextInputType.multiline,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: const InputDecoration(
+                            labelText: 'Bio',
+                            alignLabelWithHint: true,
+                          ),
+                          validator: (value) => Validators.maxLength(
+                            value?.trim(),
+                            ProfileUpdate.maxBioLength,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _country,
+                          readOnly: saving,
+                          maxLength: ProfileUpdate.maxCountryLength,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.done,
+                          decoration: const InputDecoration(
+                            labelText: 'Country',
+                          ),
+                          validator: (value) => Validators.maxLength(
+                            value?.trim(),
+                            ProfileUpdate.maxCountryLength,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        FilledButton(
+                          onPressed: canSave ? _save : null,
+                          child: saving
+                              ? const SizedBox.square(
+                                  dimension: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Save'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
-            const SizedBox(height: 12),
-            RecentMediaPicker(onSelected: _selectImage),
-            const SizedBox(height: 24),
-            Text('Name', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _nameController,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(hintText: 'Your name'),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildAvatar(UserModel saved) {
+    final photo = _photo;
+    if (photo == null) {
+      return UserAvatar(
+        url: saved.profileImgUrl,
+        name: saved.displayName,
+        radius: _avatarRadius,
+      );
+    }
+    return Semantics(
+      label: 'New profile photo',
+      image: true,
+      child: ClipOval(
+        child: Image.memory(
+          photo.bytes,
+          width: _avatarRadius * 2,
+          height: _avatarRadius * 2,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stackTrace) => SizedBox.square(
+            dimension: _avatarRadius * 2,
+            child: ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainerHigh,
+              child: const Icon(LucideIcons.image),
             ),
-            const SizedBox(height: 12),
-            Text('Bio', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _bioController,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(hintText: 'Your bio'),
-            ),
-            const SizedBox(height: 12),
-            Text('Country', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _countryController,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(hintText: 'Your country'),
-            ),
-            const SizedBox(height: 24),
-            BlocBuilder<ProfileBloc, ProfileState>(
-              builder: (context, state) {
-                return CButton(
-                  text: 'Save changes',
-                  isLoading: state is ProfileUpdatingState,
-                  onPressed: () => saveChanges(),
-                );
-              },
-            ),
-          ],
+          ),
         ),
       ),
     );

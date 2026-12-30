@@ -1,138 +1,136 @@
-// ignore_for_file: non_constant_identifier_names, public_member_api_docs, sort_constructors_first
-import 'dart:convert';
+import 'package:equatable/equatable.dart';
 
-import 'post_model.dart';
+import 'json_utils.dart';
+import 'user_summary.dart';
 
-class UserModel {
-  final int user_id;
-  final String? name;
-  final String username;
-  final String? bio;
-  final String country;
-  final int follower_count;
-  final int following_count;
-  final bool is_following;
-  final String profile_img_url;
-  final DateTime join_date;
-  final int post_count;
-
-  UserModel({
-    required this.user_id,
-    required this.name,
+/// A full user profile from `GET /users/<username>` or `GET /auth/c/user`.
+class UserModel extends Equatable {
+  const UserModel({
+    required this.userId,
     required this.username,
-    required this.bio,
-    required this.country,
-    required this.follower_count,
-    required this.following_count,
-    required this.is_following,
-    required this.profile_img_url,
-    required this.join_date,
-    required this.post_count,
+    this.name,
+    this.email = '',
+    this.bio,
+    this.country,
+    this.profileImgUrl = '',
+    this.followerCount = 0,
+    this.followingCount = 0,
+    this.postCount = 0,
+    this.isFollowing = false,
+    required this.joinDate,
+    this.role = '',
+    this.accountStatus = 'active',
   });
 
-  UserModel copyWith({
-    int? user_id,
-    String? name,
-    String? username,
-    String? bio,
-    String? country,
-    int? follower_count,
-    int? following_count,
-    bool? is_following,
-    String? profile_img_url,
-    DateTime? join_date,
-    List<PostModel>? posts,
-  }) {
-    return UserModel(
-      user_id: user_id ?? this.user_id,
-      name: name ?? this.name,
-      username: username ?? this.username,
-      bio: bio ?? this.bio,
-      country: country ?? this.country,
-      follower_count: follower_count ?? this.follower_count,
-      following_count: following_count ?? this.following_count,
-      is_following: is_following ?? this.is_following,
-      profile_img_url: profile_img_url ?? this.profile_img_url,
-      join_date: join_date ?? this.join_date,
-      post_count: post_count,
-    );
-  }
+  final int userId;
+  final String username;
+  final String? name;
 
-  Map<String, dynamic> toMap() {
-    return <String, dynamic>{
-      'user_id': user_id,
-      'name': name,
-      'username': username,
-      'bio': bio,
-      'country': country,
-      'follower_count': follower_count,
-      'following_count': following_count,
-      'is_following': is_following,
-      'profile_img_url': profile_img_url,
-      'join_date': join_date.millisecondsSinceEpoch,
-      'post_count': post_count,
-    };
-  }
+  /// Empty unless this is the signed-in user's own profile.
+  final String email;
+  final String? bio;
+  final String? country;
+  final String profileImgUrl;
+  final int followerCount;
+  final int followingCount;
+  final int postCount;
+
+  /// Whether the signed-in user follows this user.
+  final bool isFollowing;
+  final DateTime joinDate;
+  final String role;
+  final String accountStatus;
+
+  String get displayName =>
+      (name != null && name!.trim().isNotEmpty) ? name! : username;
+
+  UserSummary toSummary() => UserSummary(
+    userId: userId,
+    username: username,
+    name: name,
+    profileImgUrl: profileImgUrl,
+    isFollowing: isFollowing,
+  );
 
   factory UserModel.fromMap(Map<String, dynamic> map) {
     return UserModel(
-      user_id: map['user_id'] as int,
-      name: map['name'] != null ? map['name'] as String : null,
-      username: map['username'] as String,
-      bio: map['bio'] != null ? map['bio'] as String : null,
-      country: map['country'] as String? ?? 'Unknown',
-      follower_count: map['follower_count'] as int? ?? 0,
-      following_count: map['following_count'] as int? ?? 0,
-      is_following: map['is_following'] as bool? ?? false,
-      profile_img_url: map['profile_img_url'] as String? ?? '',
-      join_date: map['join_date'] != null
-          ? DateTime.parse(
-              (map['join_date'] as String).replaceFirst(' ', 'T'),
-            ).toLocal()
-          : DateTime.now(),
-      post_count: map["post_count"] as int,
+      userId: asInt(map['user_id'] ?? map['id']),
+      username: asString(map['username']),
+      name: asNullableString(map['name']),
+      email: asString(map['email']),
+      bio: asNullableString(map['bio']),
+      country: asNullableString(map['country']),
+      profileImgUrl: asString(map['profile_img_url']),
+      followerCount: asInt(map['follower_count']),
+      followingCount: asInt(map['following_count']),
+      postCount: asInt(map['post_count']),
+      isFollowing: asBool(map['is_following']),
+      joinDate: asDateTime(map['join_date']),
+      role: asString(map['role']),
+      accountStatus: asString(map['account_status'], 'active'),
     );
   }
 
-  String toJson() => json.encode(toMap());
+  Map<String, dynamic> toMap() => {
+    'user_id': userId,
+    'username': username,
+    'name': name,
+    'email': email,
+    'bio': bio,
+    'country': country,
+    'profile_img_url': profileImgUrl,
+    'follower_count': followerCount,
+    'following_count': followingCount,
+    'post_count': postCount,
+    'is_following': isFollowing,
+    'join_date': joinDate.toUtc().toIso8601String(),
+    'role': role,
+    'account_status': accountStatus,
+  };
 
-  factory UserModel.fromJson(String source) =>
-      UserModel.fromMap(json.decode(source) as Map<String, dynamic>);
-
-  @override
-  String toString() {
-    return 'UserModel(user_id: $user_id, name: $name, username: $username, bio: $bio, country: $country, follower_count: $follower_count, following_count: $following_count, is_following: $is_following, profile_img_url: $profile_img_url, join_date: $join_date)';
+  UserModel copyWith({
+    String? name,
+    String? bio,
+    String? country,
+    String? profileImgUrl,
+    int? followerCount,
+    int? followingCount,
+    int? postCount,
+    bool? isFollowing,
+  }) {
+    return UserModel(
+      userId: userId,
+      username: username,
+      name: name ?? this.name,
+      email: email,
+      bio: bio ?? this.bio,
+      country: country ?? this.country,
+      profileImgUrl: profileImgUrl ?? this.profileImgUrl,
+      followerCount: followerCount ?? this.followerCount,
+      followingCount: followingCount ?? this.followingCount,
+      postCount: postCount ?? this.postCount,
+      isFollowing: isFollowing ?? this.isFollowing,
+      joinDate: joinDate,
+      role: role,
+      accountStatus: accountStatus,
+    );
   }
 
   @override
-  bool operator ==(covariant UserModel other) {
-    if (identical(this, other)) return true;
-
-    return other.user_id == user_id &&
-        other.name == name &&
-        other.username == username &&
-        other.bio == bio &&
-        other.country == country &&
-        other.follower_count == follower_count &&
-        other.following_count == following_count &&
-        other.is_following == is_following &&
-        other.profile_img_url == profile_img_url &&
-        other.join_date == join_date &&
-        other.post_count == post_count;
-  }
-
-  @override
-  int get hashCode {
-    return user_id.hashCode ^
-        name.hashCode ^
-        username.hashCode ^
-        bio.hashCode ^
-        country.hashCode ^
-        follower_count.hashCode ^
-        following_count.hashCode ^
-        is_following.hashCode ^
-        profile_img_url.hashCode ^
-        join_date.hashCode ^
-        post_count.hashCode;
-  }
+  List<Object?> get props => [
+    userId,
+    username,
+    name,
+    email,
+    bio,
+    country,
+    profileImgUrl,
+    followerCount,
+    followingCount,
+    postCount,
+    isFollowing,
+    joinDate,
+    role,
+    accountStatus,
+  ];
 }

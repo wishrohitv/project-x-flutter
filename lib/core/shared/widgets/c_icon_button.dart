@@ -1,20 +1,31 @@
 import 'package:flutter/material.dart';
 
+/// A round icon button that stays readable on top of banners and images.
 class CIconButton extends StatelessWidget {
+  const CIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    required this.tooltip,
+  });
+
   final IconData icon;
   final VoidCallback onPressed;
-  const CIconButton({super.key, required this.icon, required this.onPressed});
+  final String tooltip;
 
   @override
   Widget build(BuildContext context) {
-    return IconButton.filled(
-      style: ButtonStyle(
-        backgroundColor: WidgetStatePropertyAll(
-          const Color.fromARGB(84, 4, 0, 0),
-        ),
-      ),
+    final colors = Theme.of(context).colorScheme;
+    return IconButton.filledTonal(
       onPressed: onPressed,
-      icon: Icon(icon),
+      tooltip: tooltip,
+      icon: Icon(icon, size: 20),
+      // Explicit colors, because the app's icon button theme sets a muted
+      // foreground that is hard to read on a banner.
+      style: IconButton.styleFrom(
+        backgroundColor: colors.surface.withValues(alpha: 0.85),
+        foregroundColor: colors.onSurface,
+      ),
     );
   }
 }

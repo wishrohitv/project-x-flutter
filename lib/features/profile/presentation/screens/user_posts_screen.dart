@@ -1,121 +1,96 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/cubits/app_user_cubit.dart';
-import '../../../../core/shared/widgets/post_card/main_post_widget.dart';
-import '../bloc/profile_bloc.dart';
+import '../../../../core/router/routes.dart';
+import '../../../../core/shared/model/post_model.dart';
+import '../../../../core/shared/pagination/paged_cubit.dart';
+import '../../../../core/shared/widgets/post_card/post_list_view.dart';
+import '../../../../core/shared/widgets/state_views.dart';
+import '../../../domains/posts/cubit/post_store_cubit.dart';
 import '../../data/models/profile_posts_type.dart';
+import '../../data/repositories/profile_repository.dart';
+import '../widgets/profile_header.dart';
+import '../widgets/profile_posts_labels.dart';
 
-class UserPostsScreen extends StatefulWidget {
-  final String title;
-  final ProfilePostsType postsType;
+/// The signed-in user's bookmarked, liked or template posts.
+class UserPostsScreen extends StatelessWidget {
+  const UserPostsScreen({super.key, required this.type});
 
-  const UserPostsScreen({
-    super.key,
-    required this.title,
-    required this.postsType,
-  });
+  final ProfilePostsType type;
 
   @override
-  State<UserPostsScreen> createState() => _UserPostsScreenState();
+  Widget build(BuildContext context) {
+    final username = context.select(
+      (AppUserCubit appUser) => appUser.user?.username,
+    );
+    return Scaffold(
+      appBar: AppBar(title: Text(type.ownListTitle)),
+      body: username == null
+          ? MessageView(
+              message: type.ownListLoginMessage,
+              icon: type.icon,
+              actionLabel: 'Log in',
+              onAction: () => context.push(Routes.login),
+            )
+          : _UserPostsList(
+              key: ValueKey('$username/${type.name}'),
+              username: username,
+              type: type,
+            ),
+    );
+  }
 }
 
-class _UserPostsScreenState extends State<UserPostsScreen> {
+class _UserPostsList extends StatefulWidget {
+  const _UserPostsList({super.key, required this.username, required this.type});
+
+  final String username;
+  final ProfilePostsType type;
+
+  @override
+  State<_UserPostsList> createState() => _UserPostsListState();
+}
+
+class _UserPostsListState extends State<_UserPostsList> {
+  late final PagedCubit<PostModel> _pager;
+
   @override
   void initState() {
     super.initState();
-    final userState = context.read<AppUserCubit>().state;
-    if (userState is AppUserLoggedInState) {
-      context.read<ProfileBloc>().add(
-        ProfileFetchEvent(
-          username: userState.userModel.username,
-          postsType: widget.postsType,
-        ),
-      );
-    }
+    final repository = ProfileRepository();
+    _pager = createPostPager(
+      context.read<PostStoreCubit>(),
+      (offset, limit) => repository.getPosts(
+        widget.username,
+        widget.type,
+        limit: limit,
+        offset: offset,
+      ),
+      pageSize: ProfileRepository.pageSize,
+    )..load();
+  }
+
+  @override
+  void dispose() {
+    _pager.close();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: BlocBuilder<ProfileBloc, ProfileState>(
-        builder: (context, state) {
-          if (state is ProfileLoadingState || state is ProfileInitial) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (state is! ProfileSucessState) {
-            return Center(
-              child: Text(
-                'Unable to load ${widget.title.toLowerCase()}.',
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-            );
-          }
-          if (state.posts.isEmpty && state.isPostsLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (state.posts.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    widget.postsType == ProfilePostsType.liked
-                        ? LucideIcons.heart
-                        : LucideIcons.bookmark,
-                    size: 48,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    state.postsError.isEmpty
-                        ? 'No ${widget.title.toLowerCase()} yet'
-                        : state.postsError,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            );
-          }
-          return NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              if (notification.metrics.extentAfter <= 300 &&
-                  !state.isPostsLoading &&
-                  state.hasMorePosts) {
-                final userState = context.read<AppUserCubit>().state;
-                if (userState is AppUserLoggedInState) {
-                  context.read<ProfileBloc>().add(
-                    ProfilePostsFetchEvent(
-                      username: userState.userModel.username,
-                      offset: state.posts.length,
-                      type: widget.postsType,
-                    ),
-                  );
-                }
-              }
-              return false;
-            },
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              itemCount: state.posts.length + (state.isPostsLoading ? 1 : 0),
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                if (index == state.posts.length) {
-                  return const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                return PostWidget(
-                  postModel: state.posts[index],
-                  onClick: (_) {},
-                );
-              },
-            ),
-          );
-        },
-      ),
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final side = profileSidePadding(constraints.maxWidth, minimum: 0);
+        return PostListView(
+          cubit: _pager,
+          emptyMessage: widget.type.ownListEmptyMessage,
+          emptyIcon: widget.type.icon,
+          padding: EdgeInsets.fromLTRB(side, 0, side, 24 + bottomInset),
+        );
+      },
     );
   }
 }

@@ -1,14 +1,19 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/router/routes.dart';
+import '../../../../core/shared/utils/validators.dart';
 import '../bloc/auth_bloc.dart';
+import '../widgets/auth_error_text.dart';
+import '../widgets/auth_header.dart';
+import '../widgets/auth_layout.dart';
 import '../widgets/c_button.dart';
 import '../widgets/c_textfield.dart';
-import '../widgets/login_with_provider.dart';
 import '../widgets/term_condition_link.dart';
 
+/// Creates an account, then opens the email verification screen.
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
 
@@ -17,243 +22,192 @@ class SignupScreen extends StatefulWidget {
 }
 
 class _SignupScreenState extends State<SignupScreen> {
-  final PageController _pageController = PageController();
-  final TextEditingController _nameTextEditingController =
-      TextEditingController();
-  final TextEditingController _usernameTextEditingController =
-      TextEditingController();
-  final TextEditingController _emailTextEditingController =
-      TextEditingController();
-  final TextEditingController _password1TextEditingController =
-      TextEditingController();
-  final TextEditingController _password2TextEditingController =
-      TextEditingController();
+  static const _countryMaxLength = 40;
+
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _usernameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _countryController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  var _autovalidateMode = AutovalidateMode.disabled;
+  String? _error;
 
   @override
   void dispose() {
+    _nameController.dispose();
+    _usernameController.dispose();
+    _emailController.dispose();
+    _countryController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
-    _nameTextEditingController.dispose();
-    _usernameTextEditingController.dispose();
-    _emailTextEditingController.dispose();
-    _password1TextEditingController.dispose();
-    _password2TextEditingController.dispose();
-    _pageController.dispose();
   }
 
-  int currentForm = 1;
-  bool canPop = true;
-
-  @override
-  Widget build(BuildContext context) {
-    return PopScope(
-      canPop: canPop,
-      onPopInvokedWithResult: (didPop, result) {
-        if (currentForm != 1) {
-          setState(() {
-            currentForm = 1;
-            canPop = true;
-          });
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(),
-        body: BlocListener<AuthBloc, AuthState>(
-          listener: (context, state) {
-            if (state is AuthFailureState) {
-              debugPrint(state.error.toString());
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(state.error)));
-            }
-            if (state is AuthSignupSuccessState) {
-              context.go(Routes.otp, extra: state.userId.toString());
-            }
-          },
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: 10.0,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 800),
-                    child: SizedBox(height: currentForm == 1 ? 0.0 : 40),
-                  ),
-                  Text(
-                    "Sign up Account",
-                    style: Theme.of(context).textTheme.headlineLarge,
-                  ),
-                  Text(
-                    "Begin your journey with us",
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  SizedBox(height: 20.0),
-                  currentForm == 1
-                      ? FirstForm(
-                          emailTextEditingController:
-                              _emailTextEditingController,
-                          password1TextEditingController:
-                              _password1TextEditingController,
-                          password2TextEditingController:
-                              _password2TextEditingController,
-                        )
-                      : SecondForm(
-                          nameTextEditingController: _nameTextEditingController,
-                          usernameTextEditingController:
-                              _usernameTextEditingController,
-                        ),
-                  BlocBuilder<AuthBloc, AuthState>(
-                    builder: (context, state) {
-                      return CButton(
-                        text: currentForm == 1 ? "Continue" : "Sign up",
-                        isLoading: state is AuthLoadingState,
-                        onPressed: () {
-                          if (currentForm == 1) {
-                            setState(() {
-                              canPop = false;
-                              currentForm = 2;
-                            });
-                          } else {
-                            context.read<AuthBloc>().add(
-                              AuthSignupRequestedEvent(
-                                name: _nameTextEditingController.text.trim(),
-                                username: _usernameTextEditingController.text
-                                    .trim(),
-                                email: _emailTextEditingController.text.trim(),
-                                password1: _password1TextEditingController.text
-                                    .trim(),
-                                password2: _password2TextEditingController.text
-                                    .trim(),
-                              ),
-                            );
-                          }
-                        },
-                      );
-                    },
-                  ),
-                  SizedBox(height: 20.0),
-                  Text.rich(
-                    TextSpan(
-                      text: "Already have an account ah? ",
-                      children: [
-                        TextSpan(
-                          text: "Signup",
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          recognizer: TapGestureRecognizer()
-                            ..onTap = () {
-                              context.go(Routes.login);
-                            },
-                        ),
-                      ],
-                    ),
-                  ),
-                  LoginWithProvider(),
-                  SizedBox(height: 30.0),
-                  TermConditionLink(),
-                ],
-              ),
-            ),
-          ),
-        ),
+  void _submit() {
+    final bloc = context.read<AuthBloc>();
+    if (bloc.state.isLoading(AuthAction.signup)) return;
+    final isValid = _formKey.currentState!.validate();
+    setState(() {
+      _error = null;
+      if (!isValid) _autovalidateMode = AutovalidateMode.onUserInteraction;
+    });
+    if (!isValid) return;
+    bloc.add(
+      AuthSignupRequested(
+        name: _optional(_nameController.text),
+        username: _usernameController.text.trim(),
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        confirmPassword: _confirmPasswordController.text,
+        country: _optional(_countryController.text),
       ),
     );
   }
-}
 
-class SecondForm extends StatelessWidget {
-  const SecondForm({
-    super.key,
-    required this._nameTextEditingController,
-    required this._usernameTextEditingController,
-  });
-
-  final TextEditingController _nameTextEditingController;
-  final TextEditingController _usernameTextEditingController;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      spacing: 10.0,
-      children: [
-        Row(
-          children: [
-            Text("Your name", style: Theme.of(context).textTheme.headlineSmall),
-          ],
-        ),
-        CTextfield(
-          textEditingController: _nameTextEditingController,
-          hintText: "Name [optional]",
-        ),
-        Row(
-          children: [
-            Text(
-              "Your username",
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-          ],
-        ),
-        CTextfield(
-          textEditingController: _usernameTextEditingController,
-          hintText: "username",
-        ),
-      ],
-    );
+  static String? _optional(String value) {
+    final text = value.trim();
+    return text.isEmpty ? null : text;
   }
-}
 
-class FirstForm extends StatelessWidget {
-  const FirstForm({
-    super.key,
-    required this._emailTextEditingController,
-    required this._password1TextEditingController,
-    required this._password2TextEditingController,
-  });
-
-  final TextEditingController _emailTextEditingController;
-  final TextEditingController _password1TextEditingController;
-  final TextEditingController _password2TextEditingController;
+  void _onAuthState(BuildContext context, AuthState state) {
+    switch (state) {
+      case AuthFailure(action: AuthAction.signup, :final message):
+        setState(() => _error = message);
+      case AuthSignedUp(:final userId, :final username):
+        // Lets the browser or password manager offer to save the new login.
+        TextInput.finishAutofillContext();
+        context.go(Routes.otpFor(userId: userId, username: username));
+      default:
+        break;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      spacing: 10.0,
-      children: [
-        Row(
+    final isLoading = context.select(
+      (AuthBloc bloc) => bloc.state.isLoading(AuthAction.signup),
+    );
+    return Scaffold(
+      appBar: AppBar(),
+      body: BlocListener<AuthBloc, AuthState>(
+        listener: _onAuthState,
+        child: AuthLayout(
           children: [
-            Text("Email", style: Theme.of(context).textTheme.headlineSmall),
-          ],
-        ),
-        CTextfield(
-          textEditingController: _emailTextEditingController,
-          hintText: "Email",
-        ),
-        Row(
-          children: [
-            Text("Password", style: Theme.of(context).textTheme.headlineSmall),
-          ],
-        ),
-        CTextfield(
-          textEditingController: _password1TextEditingController,
-          hintText: "Password",
-          isObscure: true,
-        ),
-        Row(
-          children: [
-            Text(
-              "Confirm password",
-              style: Theme.of(context).textTheme.headlineSmall,
+            const AuthHeader(
+              title: 'Create your account',
+              subtitle: 'Join memer.in and start sharing memes.',
             ),
+            const SizedBox(height: 32),
+            AutofillGroup(
+              // Only a successful signup asks to save the password.
+              onDisposeAction: AutofillContextAction.cancel,
+              child: Form(
+                key: _formKey,
+                autovalidateMode: _autovalidateMode,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CTextfield(
+                      controller: _nameController,
+                      label: 'Name (optional)',
+                      hintText: 'What should we call you?',
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.name],
+                      validator: Validators.name,
+                    ),
+                    const SizedBox(height: 16),
+                    CTextfield(
+                      controller: _usernameController,
+                      label: 'Username',
+                      hintText: 'Letters, numbers and underscores',
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.newUsername],
+                      autocorrect: false,
+                      validator: Validators.username,
+                    ),
+                    const SizedBox(height: 16),
+                    CTextfield(
+                      controller: _emailController,
+                      label: 'Email',
+                      hintText: 'you@example.com',
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
+                      autocorrect: false,
+                      validator: Validators.email,
+                    ),
+                    const SizedBox(height: 16),
+                    CTextfield(
+                      controller: _countryController,
+                      label: 'Country (optional)',
+                      hintText: 'Where are you from?',
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.countryName],
+                      validator: (value) => Validators.maxLength(
+                        value?.trim(),
+                        _countryMaxLength,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    CTextfield(
+                      controller: _passwordController,
+                      label: 'Password',
+                      hintText:
+                          'At least ${Validators.passwordMinLength} characters',
+                      obscureText: true,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.newPassword],
+                      validator: Validators.newPassword,
+                    ),
+                    const SizedBox(height: 16),
+                    CTextfield(
+                      controller: _confirmPasswordController,
+                      label: 'Confirm password',
+                      hintText: 'Type your password again',
+                      obscureText: true,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.newPassword],
+                      validator: (value) => Validators.confirmPassword(
+                        value,
+                        _passwordController.text,
+                      ),
+                      onFieldSubmitted: (_) => _submit(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            AuthErrorText(_error),
+            const SizedBox(height: 24),
+            CButton(
+              text: 'Create account',
+              isLoading: isLoading,
+              onPressed: _submit,
+            ),
+            const SizedBox(height: 24),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'Already have an account?',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                TextButton(
+                  onPressed: () => context.go(Routes.login),
+                  child: const Text('Log in'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const TermConditionLink(),
           ],
         ),
-        CTextfield(
-          textEditingController: _password2TextEditingController,
-          hintText: "Confirm Password",
-          isObscure: true,
-        ),
-      ],
+      ),
     );
   }
 }

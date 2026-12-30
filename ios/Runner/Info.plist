@@ -66,5 +66,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>memer.in uses your photo library so you can post memes and set a profile picture.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>memer.in uses the camera so you can take photos for posts and your profile picture.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>memer.in uses the microphone when you record a video to post.</string>
 </dict>
 </plist>

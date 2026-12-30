@@ -1,0 +1,5 @@
+# Serves `flutter run -d chrome` at the origin the backend allows for CORS
+# (ORIGINS in the backend .env). Use 127.0.0.1, not localhost.
+server:
+  host: "127.0.0.1"
+  port: 8000

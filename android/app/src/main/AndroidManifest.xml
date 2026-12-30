@@ -3,10 +3,9 @@
     <!-- Internet permission -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
-    <!-- For targeting Android 13 and above -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- Photos and videos are picked with the system photo picker
+         (image_picker), which needs no storage permission. The camera
+         plugin adds its own CAMERA permission. -->
 
 
     <!-- For older Android versions (12 and below) -->
