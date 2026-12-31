@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+import '../router/routes.dart';
+
 /// App configuration read from the bundled `.env` file.
 ///
 /// Required: `BASE_API` (backend origin, for example `http://127.0.0.1:5000`).
@@ -44,11 +46,11 @@ class Config {
   }
 
   /// Link that opens a post in the web app.
-  static String postLink(int postId) => '$appUrl/#/post/$postId';
+  static String postLink(int postId) => '$appUrl${Routes.post(postId)}';
 
   /// Link that opens a profile in the web app.
   static String profileLink(String username) =>
-      '$appUrl/#/profile/${Uri.encodeComponent(username)}';
+      '$appUrl${Routes.profile(username)}';
 
   /// Older name of [apiBase], still used by the notification feature.
   // ignore: non_constant_identifier_names

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/shared/model/user_summary.dart';
+import '../../../../core/shared/widgets/app_back_button.dart';
 import '../../../../core/shared/pagination/paged_cubit.dart';
 import '../../../../core/shared/pagination/paged_list_view.dart';
 import '../../../../core/shared/widgets/user/user_tile.dart';
@@ -55,7 +56,10 @@ class _PostEngagementScreenState extends State<PostEngagementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.kind.title)),
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: Text(widget.kind.title),
+      ),
       body: PagedListView<UserSummary>(
         cubit: _users,
         emptyMessage: 'No one yet',

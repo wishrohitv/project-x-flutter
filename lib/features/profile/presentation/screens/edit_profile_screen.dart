@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/cubits/app_user_cubit.dart';
+import '../../../../core/shared/widgets/app_back_button.dart';
 import '../../../../core/data/networks/upload_file.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/shared/media/media_picker.dart';
@@ -60,7 +61,10 @@ class _PlainScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit profile')),
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: const Text('Edit profile'),
+      ),
       body: child,
     );
   }
@@ -218,6 +222,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
           },
           child: Scaffold(
             appBar: AppBar(
+              leading: const AppBackButton(),
               title: const Text('Edit profile'),
               actions: [
                 Padding(

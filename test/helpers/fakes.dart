@@ -125,6 +125,9 @@ class FakePostRepository extends PostRepository {
   Future<PostModel> Function(int postId) onGetPost = (postId) async =>
       throw ResourceNotFoundError();
   Future<void> Function(int postId) onDelete = (postId) async {};
+
+  /// Every request passed to [createPost].
+  final List<CreatePostRequest> created = [];
   Future<void> Function(int postId) onUpdate = (postId) async {};
   Future<void> Function(int postId) onReport = (postId) async {};
 
@@ -135,6 +138,12 @@ class FakePostRepository extends PostRepository {
   Future<PostModel> getPost(int postId) {
     calls.add('getPost $postId');
     return onGetPost(postId);
+  }
+
+  @override
+  Future<void> createPost(CreatePostRequest request) async {
+    calls.add('create');
+    created.add(request);
   }
 
   @override

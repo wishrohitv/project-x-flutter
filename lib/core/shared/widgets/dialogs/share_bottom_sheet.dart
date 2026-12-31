@@ -209,6 +209,8 @@ class _ShareTarget extends StatelessWidget {
       child: Semantics(
         button: true,
         label: label,
+        // excludeSemantics drops the InkWell's tap action.
+        onTap: onTap,
         excludeSemantics: true,
         child: InkWell(
           onTap: onTap,

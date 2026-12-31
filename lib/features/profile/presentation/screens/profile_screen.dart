@@ -10,6 +10,7 @@ import '../../../../core/shared/model/post_model.dart';
 import '../../../../core/shared/model/user_model.dart';
 import '../../../../core/shared/pagination/paged_cubit.dart';
 import '../../../../core/shared/utils/app_snackbar.dart';
+import '../../../../core/shared/widgets/app_back_button.dart';
 import '../../../../core/shared/widgets/c_icon_button.dart';
 import '../../../../core/shared/widgets/post_card/post_list_view.dart';
 import '../../../../core/shared/widgets/state_views.dart';
@@ -186,11 +187,7 @@ class _StatusScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: context.canPop() ? const BackButton() : null,
-        title: Text('@$username'),
-      ),
+      appBar: AppBar(leading: const AppBackButton(), title: Text('@$username')),
       body: child,
     );
   }

@@ -7,44 +7,37 @@ import '../../../../core/shared/utils/format_date.dart';
 import '../../../../core/shared/widgets/dialogs/auth_bottom_sheet.dart';
 import '../../../domains/posts/data/post_repository.dart';
 
-/// "3 reposts · Quotes · 10 likes · 2 bookmarks" on the post screen.
+/// "3 reposts · 1 quote · 10 likes · 2 bookmarks" on the post screen.
 ///
-/// Each label opens the list of people behind it. Counts of zero are left
-/// out; quotes have no count because the backend doesn't send one.
+/// Every stat looks the same: a bold count and a label. Stats with a count
+/// of zero are left out, and each one opens the list of people behind it.
 class PostStatsRow extends StatelessWidget {
   const PostStatsRow({super.key, required this.post});
 
   final PostModel post;
 
+  /// Whether any stat would show. The post screen hides the row otherwise.
+  static bool hasStats(PostModel post) => _stats(post).isNotEmpty;
+
+  static List<_Stat> _stats(PostModel post) => [
+    if (post.repostCount > 0)
+      _Stat(PostEngagementKind.reposts, post.repostCount, 'repost', 'reposts'),
+    if (post.quoteCount > 0)
+      _Stat(PostEngagementKind.quotes, post.quoteCount, 'quote', 'quotes'),
+    if (post.likeCount > 0)
+      _Stat(PostEngagementKind.likes, post.likeCount, 'like', 'likes'),
+    if (post.bookmarkCount > 0)
+      _Stat(
+        PostEngagementKind.bookmarks,
+        post.bookmarkCount,
+        'bookmark',
+        'bookmarks',
+      ),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final stats = <Widget>[
-      if (post.repostCount > 0)
-        _StatLink(
-          post: post,
-          kind: PostEngagementKind.reposts,
-          count: post.repostCount,
-          singular: 'repost',
-          plural: 'reposts',
-        ),
-      _StatLink(post: post, kind: PostEngagementKind.quotes, plural: 'Quotes'),
-      if (post.likeCount > 0)
-        _StatLink(
-          post: post,
-          kind: PostEngagementKind.likes,
-          count: post.likeCount,
-          singular: 'like',
-          plural: 'likes',
-        ),
-      if (post.bookmarkCount > 0)
-        _StatLink(
-          post: post,
-          kind: PostEngagementKind.bookmarks,
-          count: post.bookmarkCount,
-          singular: 'bookmark',
-          plural: 'bookmarks',
-        ),
-    ];
+    final stats = _stats(post);
     final separatorStyle = Theme.of(context).textTheme.bodySmall;
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -52,29 +45,27 @@ class PostStatsRow extends StatelessWidget {
         for (var i = 0; i < stats.length; i++) ...[
           if (i > 0)
             ExcludeSemantics(child: Text(' · ', style: separatorStyle)),
-          stats[i],
+          _StatLink(post: post, stat: stats[i]),
         ],
       ],
     );
   }
 }
 
+class _Stat {
+  const _Stat(this.kind, this.count, this.singular, this.plural);
+
+  final PostEngagementKind kind;
+  final int count;
+  final String singular;
+  final String plural;
+}
+
 class _StatLink extends StatelessWidget {
-  const _StatLink({
-    required this.post,
-    required this.kind,
-    required this.plural,
-    this.count,
-    this.singular,
-  });
+  const _StatLink({required this.post, required this.stat});
 
   final PostModel post;
-  final PostEngagementKind kind;
-
-  /// Null shows only the label.
-  final int? count;
-  final String? singular;
-  final String plural;
+  final _Stat stat;
 
   void _open(BuildContext context) {
     if (!ensureLoggedIn(
@@ -83,16 +74,13 @@ class _StatLink extends StatelessWidget {
     )) {
       return;
     }
-    context.push(Routes.postEngagement(post.postId, kind.name));
+    context.push(Routes.postEngagement(post.postId, stat.kind.name));
   }
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final count = this.count;
-    final label = count == null
-        ? plural
-        : ' ${count == 1 ? (singular ?? plural) : plural}';
+    final theme = Theme.of(context);
+    final label = stat.count == 1 ? stat.singular : stat.plural;
     return InkWell(
       onTap: () => _open(context),
       borderRadius: BorderRadius.circular(8),
@@ -101,15 +89,15 @@ class _StatLink extends StatelessWidget {
         child: Text.rich(
           TextSpan(
             children: [
-              if (count != null)
-                TextSpan(text: formatCount(count), style: textTheme.titleSmall),
               TextSpan(
-                text: label,
-                style: count == null
-                    ? textTheme.titleSmall
-                    : textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                text: formatCount(stat.count),
+                style: theme.textTheme.titleSmall,
+              ),
+              TextSpan(
+                text: ' $label',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

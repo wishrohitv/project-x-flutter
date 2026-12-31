@@ -58,9 +58,12 @@ class FollowButton extends StatelessWidget {
     final label = Text(isFollowing ? 'Following' : 'Follow');
     final action = isPending ? null : onPressed;
 
+    // excludeSemantics drops the button's own tap action, so add it here.
     return Semantics(
       button: true,
+      enabled: action != null,
       label: isFollowing ? 'Unfollow @$username' : 'Follow @$username',
+      onTap: action,
       excludeSemantics: true,
       child: isFollowing
           ? OutlinedButton(onPressed: action, style: style, child: label)

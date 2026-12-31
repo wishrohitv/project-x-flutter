@@ -281,6 +281,18 @@ void main() {
     expect(store.state.resolve(post).repliesCount, 1);
   });
 
+  test('quoteAdded increments the quote count of the freshest copy', () {
+    final stale = testPost(13);
+    store.upsert(testPost(13, likeCount: 4));
+
+    store.quoteAdded(stale);
+    store.quoteAdded(stale);
+
+    final current = store.state.resolve(stale);
+    expect(current.quoteCount, 2);
+    expect(current.likeCount, 4);
+  });
+
   test('reportPost confirms on messages', () async {
     final reported = await store.reportPost(testPost(12), 'Spam');
     await flushAsync();

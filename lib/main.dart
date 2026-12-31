@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:enefty_icons/enefty_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'core/constants/config.dart';
 import 'core/cubits/app_theme_cubit.dart';
@@ -27,12 +30,27 @@ import 'features/notification/data/repository/notification_repository.dart';
 import 'features/notification/presentation/bloc/notification_bloc.dart';
 
 Future<void> main() async {
+  _loadIconLibraries();
+  // Web addresses without the `#`: `/wishrohitv`, `/post/6`. The web server
+  // must answer every app path with index.html. Does nothing off the web.
+  usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load();
   Config.validate();
   await LocalStorageProvider.init();
   WebSocketIo();
   runApp(const MemerIn());
+}
+
+/// Debug web builds load each library the first time it's used. The icon
+/// libraries hold tens of thousands of icons, and loading them from deep
+/// inside a widget build overflows the browser's stack ("Stack Overflow"
+/// while building the home app bar). Reading one icon from each library here,
+/// at the top of the stack, loads them safely. It does nothing in release
+/// builds.
+void _loadIconLibraries() {
+  final icons = <IconData>[LucideIcons.refreshCw, EneftyIcons.home_3_outline];
+  assert(icons.isNotEmpty);
 }
 
 class MemerIn extends StatelessWidget {

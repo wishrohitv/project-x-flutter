@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/cubits/app_user_cubit.dart';
+import '../../../../core/shared/widgets/app_back_button.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/shared/model/post_model.dart';
 import '../../../../core/shared/pagination/paged_cubit.dart';
@@ -26,7 +27,10 @@ class UserPostsScreen extends StatelessWidget {
       (AppUserCubit appUser) => appUser.user?.username,
     );
     return Scaffold(
-      appBar: AppBar(title: Text(type.ownListTitle)),
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: Text(type.ownListTitle),
+      ),
       body: username == null
           ? MessageView(
               message: type.ownListLoginMessage,

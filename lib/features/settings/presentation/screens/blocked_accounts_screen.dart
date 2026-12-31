@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/cubits/app_user_cubit.dart';
+import '../../../../core/shared/widgets/app_back_button.dart';
 import '../../../../core/shared/model/user_summary.dart';
 import '../../../../core/shared/pagination/paged_cubit.dart';
 import '../../../../core/shared/pagination/paged_list_view.dart';
@@ -23,7 +24,10 @@ class BlockedAccountsScreen extends StatelessWidget {
       (AppUserCubit appUser) => appUser.user?.userId,
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Blocked accounts')),
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: const Text('Blocked accounts'),
+      ),
       body: myUserId == null
           ? const MessageView(
               message: 'Log in to see the accounts you blocked',

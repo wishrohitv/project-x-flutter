@@ -68,11 +68,13 @@ class MainPostView extends StatelessWidget {
             ],
           ),
         ),
-        divider,
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: PostStatsRow(post: post),
-        ),
+        if (PostStatsRow.hasStats(post)) ...[
+          divider,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: PostStatsRow(post: post),
+          ),
+        ],
         divider,
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

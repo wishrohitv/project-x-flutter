@@ -35,7 +35,7 @@ The source of truth is the backend code in `Project-x/backend` (`routes/v1/`, `r
     "post_media_url": "http://.../api/v1/post_media/<file>",
     "visibility": true, "parent_post": 3, "created_at": "2026-12-01T10:00:00.123456+00:00",
     "age_rating": "pg13", "category": 1, "is_template": false,
-    "like_count": 2, "repost_count": 0, "bookmark_count": 1, "replies_count": 4,
+    "like_count": 2, "repost_count": 0, "quote_count": 1, "bookmark_count": 1, "replies_count": 4,
     "is_liked": true, "is_bookmarked": false, "is_reposted": false
   }
 }
@@ -44,6 +44,7 @@ The source of truth is the backend code in `Project-x/backend` (`routes/v1/`, `r
 - `tags` is the raw string the client sent, which the app sends as a JSON list.
 - `file_type` is `image` (GIFs included) or `video`. For text-only posts it's null and `post_media_url` ends in `/null`.
 - `parent_post` is the id of the quoted post, and is null for replies and normal posts.
+- `quote_count` counts public, non-deleted quotes, the same posts `/posts/<id>/qouted-users` returns. `replies_count` counts every reply, private and deleted ones included, while `/posts/<id>/replies` lists only public, non-deleted replies.
 - `age_rating` is `pg13` or `NSFW`. The `is_*` flags are false for guests.
 
 **User object** (`/users/<username>`, `/auth/c/user`):

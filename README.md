@@ -9,13 +9,15 @@ A Flutter client for memer.in, a social app for sharing memes. It runs on Androi
 - **Feeds:** For you, Following and Templates tabs with infinite scroll and pull-to-refresh (it also works with a mouse).
 - **Posts:** text with @mentions and #hashtags, one image, GIF or MP4 video, public or private, optional "sensitive" flag. You can reply, quote, repost, like and bookmark, and the owner can edit, delete or mark a post as a meme template.
 - **Composer:** mention and hashtag suggestions, photo, video and camera (webcam on the web), size and type checks before upload.
-- **Post screen:** replies, "Liked by", "Reposted by", "Bookmarked by" and "Quoted by" lists, a full-screen image viewer, and video playback that starts muted.
+- **Post screen:** replies, a full-screen image viewer, and repost, quote, like and bookmark counts. Each count opens the list of people behind it.
+- **Videos:** load on the first tap and start muted. They pause when they scroll out of view, when another page opens on top and when you switch tabs, and resume when they're back, unless you paused them.
 - **Sharing:** copy link, the system share sheet, X, Facebook, WhatsApp, Reddit and Telegram.
-- **Profiles:** posts, replies, templates, and liked posts (your own profile only), followers and following lists, follow, block and report, and editing your name, bio, country and photo.
+- **Profiles:** at `/<username>`, for example `/wishrohitv`. Posts, replies, templates, and liked posts (your own profile only), followers and following lists, follow, block and report, and editing your name, bio, country and photo.
 - **Collections:** create, rename and delete collections, save a post to one from its menu, and remove posts.
 - **Search:** people suggestions while typing, post and people results, and trending hashtags.
 - **Settings:** a system/light/dark theme, blocked accounts, and the terms link.
-- **Layout:** narrow windows get a bottom bar. Wide windows get a side rail and a centered column.
+- **Layout:** narrow windows get a bottom bar and a drawer. Windows 900 px or wider get a sidebar that stays in place on every page (feeds, posts, profiles, settings) and a centered column. The sidebar shows labels from 1200 px.
+- **Web addresses:** every page has its own URL without a `#` (`/home`, `/post/6`, `/wishrohitv/followers`), and the address bar follows every page you open. Refresh, shared links and back/forward all work.
 
 Notifications (the tab, push messages, Socket.IO) were left out of this rebuild and still use the old code.
 
@@ -24,9 +26,9 @@ Notifications (the tab, push messages, Socket.IO) were left out of this rebuild 
 | Area | Packages |
 |---|---|
 | State | `flutter_bloc`, `bloc`, `bloc_concurrency`, `equatable` |
-| Navigation | `go_router` (a `StatefulShellRoute` for the tabs) |
+| Navigation | `go_router` (a `ShellRoute` for the sidebar layout around a `StatefulShellRoute` for the tabs), `flutter_web_plugins` (URLs without `#`) |
 | Networking | `http` behind one `ApiClient` (`lib/core/data/networks/api_client.dart`) |
-| Media | `image_picker`, `camera` (webcam on the web), `video_player`, `cached_network_image_ce` |
+| Media | `image_picker`, `camera` (webcam on the web), `video_player`, `visibility_detector` (pauses videos that leave the screen), `cached_network_image_ce` |
 | Sharing and links | `share_plus`, `url_launcher` |
 | Storage and config | `shared_preferences`, `flutter_dotenv` |
 | Icons and fonts | `lucide_icons_flutter`, `enefty_icons`, Epilogue and Manrope |
@@ -49,6 +51,15 @@ Notifications (the tab, push messages, Socket.IO) were left out of this rebuild 
 
    `web_dev_config.yaml` serves the app at `http://127.0.0.1:8000`. That is the origin the backend allows in its CORS setting (`ORIGINS` in the backend's `.env`). Open the app at `127.0.0.1`, not `localhost`, or the browser will block every request. To use another origin, add it to the backend's `ORIGINS`.
 
+## Hosting the web build
+
+`flutter build web` writes the app to `build/web`. The app uses path URLs (`/wishrohitv`, not `/#/wishrohitv`), so the web server must answer every path that isn't a file with `index.html`. Otherwise refreshing a page or opening a shared link returns 404. `flutter run` already does this.
+
+- nginx: `location / { try_files $uri $uri/ /index.html; }`
+- Firebase Hosting: `"rewrites": [{"source": "**", "destination": "/index.html"}]` in the `hosting` section of `firebase.json`
+
+Serve the app from the site root, because share links are built from the page's origin (or from `APP_URL`). Add the site's origin to the backend's `ORIGINS`.
+
 ## Project structure
 
 ```
@@ -59,7 +70,7 @@ lib/
 │   ├── cubits/            AppUserCubit (who is signed in), AppThemeCubit
 │   ├── data/              ApiClient, token storage, UploadFile
 │   ├── router/            Routes (path builders) and the GoRouter setup
-│   ├── shared/            Models, pagination, media picker, utils, shared widgets
+│   ├── shared/            Models, pagination, media picker, utils, shared widgets (AppLayout sidebar, AppBackButton)
 │   ├── services/          Socket.IO and local notifications (unchanged)
 │   └── themes/            Light and dark themes, scroll behavior
 └── features/
@@ -70,7 +81,7 @@ lib/
     ├── profile/           Profile, edit profile, followers/following, saved posts
     ├── search/            Search, results, hashtag feeds
     ├── collection/        Collections tab, collection screen, save-to-collection sheet
-    ├── navigation/        Tab shell (bottom bar or side rail)
+    ├── navigation/        Tab shell (bottom bar and drawer on narrow windows)
     ├── settings/          Settings and blocked accounts
     └── notification/      Unchanged
 ```
@@ -84,7 +95,7 @@ flutter test --concurrency=1
 flutter analyze
 ```
 
-The tests cover the API client, models, the post and user stores, pagination, routes and validators, and the post list widget. `--concurrency=1` keeps memory use low on small machines.
+The tests cover the API client, models, the post and user stores, the composer, pagination, routes and the router's route table, validators, the post list, the sidebar layout and the post stats row. `--concurrency=1` keeps memory use low on small machines.
 
 ## Known limitations
 
@@ -95,3 +106,4 @@ The tests cover the API client, models, the post and user stores, pagination, ro
 - **Web sessions** keep their tokens in local storage. The backend also supports HttpOnly cookies, which would be safer on the web, but that needs HTTPS.
 - **Fonts** are bundled in the regular weight only, so bold text is synthesized.
 - **Flutter's new standalone `material_ui` package** isn't adopted yet, so `flutter analyze` reports deprecation infos for `package:flutter/material.dart`.
+- **A debug-only accessibility error.** In a debug build, turning on Flutter's accessibility mode while a profile is open logs "RenderBox.size accessed beyond the scope of resize, layout, or permitted parent access" from Flutter's `SliverResizingHeader`, which reads its child's size while laying out a prototype. It's a Flutter bug: the page keeps working, and release builds skip this check.

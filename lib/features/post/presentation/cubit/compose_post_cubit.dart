@@ -183,6 +183,10 @@ class ComposePostCubit extends Cubit<ComposePostState> {
       if (mode == ComposeMode.reply) {
         _store.replyAdded(target!);
       } else {
+        // The quote count only includes public quotes, like the backend's.
+        if (mode == ComposeMode.quote && state.isPublic) {
+          _store.quoteAdded(target!);
+        }
         // New posts and quotes appear in feeds; replies don't.
         _store.postCreated();
       }

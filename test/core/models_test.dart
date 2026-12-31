@@ -27,6 +27,7 @@ Map<String, dynamic> backendPost() => {
     'post_media_url': 'http://h/api/v1/post_media/null',
     'like_count': 2,
     'repost_count': 0,
+    'quote_count': 6,
     'bookmark_count': 1,
     'replies_count': 4,
     'is_liked': true,
@@ -54,6 +55,7 @@ void main() {
       expect(post.isTemplate, isFalse);
       expect(post.likeCount, 2);
       expect(post.repostCount, 0);
+      expect(post.quoteCount, 6);
       expect(post.bookmarkCount, 1);
       expect(post.repliesCount, 4);
       expect(post.isLiked, isTrue);
@@ -192,6 +194,7 @@ void main() {
       expect(post.postId, 8);
       expect(post.text, isNull);
       expect(post.hasText, isFalse);
+      expect(post.quoteCount, 0);
       expect(post.tags, ['a', '1']);
       expect(post.author.username, '');
       expect(

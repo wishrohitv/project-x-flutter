@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/shared/model/post_model.dart';
+import '../../../../core/shared/widgets/app_back_button.dart';
 import '../../../../core/shared/model/user_summary.dart';
 import '../../../../core/shared/pagination/paged_cubit.dart';
 import '../../../../core/shared/pagination/paged_list_view.dart';
@@ -49,6 +50,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen>
     final query = widget.query.trim();
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(),
         titleSpacing: 0,
         title: SearchField(
           controller: _controller,

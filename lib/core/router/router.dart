@@ -31,14 +31,24 @@ import '../../features/settings/presentation/screens/blocked_accounts_screen.dar
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../cubits/app_user_cubit.dart';
 import '../shared/model/post_model.dart';
-import '../shared/widgets/responsive_page.dart';
+import '../shared/widgets/app_back_button.dart';
+import '../shared/widgets/app_layout.dart';
 import '../shared/widgets/state_views.dart';
 import 'routes.dart';
 
 /// Owns the [GoRouter] and the listener that re-runs redirects whenever the
 /// signed-in user changes. Call [dispose] when the app view goes away.
+///
+/// Route tree:
+/// - splash, auth screens and the media viewer fill the window;
+/// - everything else sits in an [AppLayout] shell, so the wide-window
+///   sidebar stays put while pages change. Inside it, the four tabs are a
+///   [StatefulShellRoute]; posts, profiles and settings open on top of it.
 class AppRouter {
   AppRouter(this._appUser) : _refresh = _StreamListenable(_appUser.stream) {
+    // Pushed pages (posts, profiles, settings...) update the address bar
+    // too, so the browser always shows the page you're on.
+    GoRouter.optionURLReflectsImperativeAPIs = true;
     router = GoRouter(
       navigatorKey: _rootNavigatorKey,
       initialLocation: Routes.home,
@@ -56,6 +66,9 @@ class AppRouter {
   static final _rootNavigatorKey = GlobalKey<NavigatorState>(
     debugLabel: 'root',
   );
+  static final _layoutNavigatorKey = GlobalKey<NavigatorState>(
+    debugLabel: 'layout',
+  );
 
   void dispose() {
     router.dispose();
@@ -63,8 +76,10 @@ class AppRouter {
   }
 
   String? _redirect(BuildContext context, GoRouterState state) {
-    final userState = _appUser.state;
     final path = state.uri.path;
+    if (path.isEmpty || path == '/') return Routes.home;
+
+    final userState = _appUser.state;
     final location = state.uri.toString();
 
     // Wait for the startup session check before showing anything else.
@@ -108,7 +123,7 @@ class AppRouter {
     final uri = Uri.tryParse(value);
     if (uri == null || uri.hasScheme || uri.hasAuthority) return null;
     if (!uri.path.startsWith('/') || uri.path.startsWith('//')) return null;
-    if (uri.path == Routes.splash) return null;
+    if (uri.path == Routes.splash || uri.path == '/') return null;
     return value;
   }
 
@@ -123,16 +138,14 @@ class AppRouter {
     return extra is PostModel ? extra : null;
   }
 
-  /// A route outside the tab shell whose content gets a readable width on
-  /// wide windows. Auth screens and the media viewer size themselves.
-  static GoRoute _page(
-    String path,
-    Widget Function(BuildContext context, GoRouterState state) builder,
-  ) {
-    return GoRoute(
-      path: path,
-      builder: (context, state) =>
-          ResponsivePage(child: builder(context, state)),
+  static Widget _profile(GoRouterState state) =>
+      ProfileScreen(username: state.pathParameters['username'] ?? '');
+
+  static Widget _connections(GoRouterState state, {required bool following}) {
+    return ConnectionsScreen(
+      username: state.pathParameters['username'] ?? '',
+      userId: _intQuery(state, 'id'),
+      showFollowing: following,
     );
   }
 
@@ -167,122 +180,159 @@ class AppRouter {
       builder: (context, state) =>
           ResetPasswordScreen(user: state.uri.queryParameters['user'] ?? ''),
     ),
-    StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) =>
-          MainNavigationScreen(navigationShell: navigationShell),
-      branches: [
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: Routes.home,
-              builder: (context, state) => const HomeScreen(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: Routes.search,
-              builder: (context, state) => const SearchScreen(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: Routes.notifications,
-              builder: (context, state) => const NotificationPage(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: Routes.collections,
-              builder: (context, state) => const CollectionsScreen(),
-            ),
-          ],
-        ),
-      ],
-    ),
-    _page(
-      Routes.compose,
-      (context, state) => ComposePostScreen(
-        replyToId: _intQuery(state, 'reply'),
-        quoteId: _intQuery(state, 'quote'),
-        editId: _intQuery(state, 'edit'),
-        initialPost: _extraPost(state),
-      ),
-    ),
-    _page(Routes.postTemplate, (context, state) {
-      final postId = _intParam(state, 'postId');
-      if (postId == null) return const _NotFoundScreen();
-      return PostScreen(
-        postId: postId,
-        initialPost: _extraPost(state),
-        focusReply: state.uri.queryParameters['reply'] == '1',
-      );
-    }),
-    _page(Routes.postEngagementTemplate, (context, state) {
-      final postId = _intParam(state, 'postId');
-      final kind = PostEngagementKind.fromName(
-        state.pathParameters['kind'] ?? '',
-      );
-      if (postId == null || kind == null) return const _NotFoundScreen();
-      return PostEngagementScreen(postId: postId, kind: kind);
-    }),
     GoRoute(
       path: Routes.mediaPath,
       builder: (context, state) =>
           MediaPreviewScreen(url: state.uri.queryParameters['url'] ?? ''),
     ),
-    _page(
-      Routes.profileTemplate,
-      (context, state) =>
-          ProfileScreen(username: state.pathParameters['username'] ?? ''),
-    ),
-    _page(Routes.connectionsTemplate, (context, state) {
-      final userId = _intQuery(state, 'id');
-      if (userId == null) return const _NotFoundScreen();
-      return ConnectionsScreen(
-        username: state.pathParameters['username'] ?? '',
-        userId: userId,
-        showFollowing: state.uri.queryParameters['tab'] == 'following',
-      );
-    }),
-    _page(
-      Routes.bookmarks,
-      (context, state) =>
-          const UserPostsScreen(type: ProfilePostsType.bookmarked),
-    ),
-    _page(
-      Routes.likedPosts,
-      (context, state) => const UserPostsScreen(type: ProfilePostsType.liked),
-    ),
-    _page(
-      Routes.myTemplates,
-      (context, state) =>
-          const UserPostsScreen(type: ProfilePostsType.templates),
-    ),
-    _page(Routes.collectionTemplate, (context, state) {
-      final collectionId = _intParam(state, 'collectionId');
-      if (collectionId == null) return const _NotFoundScreen();
-      return CollectionDetailScreen(collectionId: collectionId);
-    }),
-    _page(
-      Routes.searchResultsPath,
-      (context, state) =>
-          SearchResultsScreen(query: state.uri.queryParameters['q'] ?? ''),
-    ),
-    _page(
-      Routes.hashtagTemplate,
-      (context, state) => HashtagScreen(tag: state.pathParameters['tag'] ?? ''),
-    ),
-    _page(Routes.settings, (context, state) => const SettingsScreen()),
-    _page(Routes.editProfile, (context, state) => const EditProfileScreen()),
-    _page(
-      Routes.blockedAccounts,
-      (context, state) => const BlockedAccountsScreen(),
+    ShellRoute(
+      navigatorKey: _layoutNavigatorKey,
+      builder: (context, state, child) => AppLayout(child: child),
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, navigationShell) =>
+              MainNavigationScreen(navigationShell: navigationShell),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: Routes.home,
+                  builder: (context, state) => const HomeScreen(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: Routes.search,
+                  builder: (context, state) => const SearchScreen(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: Routes.notifications,
+                  builder: (context, state) => const NotificationPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: Routes.collections,
+                  builder: (context, state) => const CollectionsScreen(),
+                ),
+              ],
+            ),
+          ],
+        ),
+        GoRoute(
+          path: Routes.compose,
+          builder: (context, state) => ComposePostScreen(
+            replyToId: _intQuery(state, 'reply'),
+            quoteId: _intQuery(state, 'quote'),
+            editId: _intQuery(state, 'edit'),
+            initialPost: _extraPost(state),
+          ),
+        ),
+        GoRoute(
+          path: Routes.postTemplate,
+          builder: (context, state) {
+            final postId = _intParam(state, 'postId');
+            if (postId == null) return const _NotFoundScreen();
+            return PostScreen(
+              postId: postId,
+              initialPost: _extraPost(state),
+              focusReply: state.uri.queryParameters['reply'] == '1',
+            );
+          },
+        ),
+        GoRoute(
+          path: Routes.postEngagementTemplate,
+          builder: (context, state) {
+            final postId = _intParam(state, 'postId');
+            final kind = PostEngagementKind.fromName(
+              state.pathParameters['kind'] ?? '',
+            );
+            if (postId == null || kind == null) {
+              return const _NotFoundScreen();
+            }
+            return PostEngagementScreen(postId: postId, kind: kind);
+          },
+        ),
+        GoRoute(
+          path: Routes.bookmarks,
+          builder: (context, state) =>
+              const UserPostsScreen(type: ProfilePostsType.bookmarked),
+        ),
+        GoRoute(
+          path: Routes.likedPosts,
+          builder: (context, state) =>
+              const UserPostsScreen(type: ProfilePostsType.liked),
+        ),
+        GoRoute(
+          path: Routes.myTemplates,
+          builder: (context, state) =>
+              const UserPostsScreen(type: ProfilePostsType.templates),
+        ),
+        GoRoute(
+          path: Routes.collectionTemplate,
+          builder: (context, state) {
+            final collectionId = _intParam(state, 'collectionId');
+            if (collectionId == null) return const _NotFoundScreen();
+            return CollectionDetailScreen(collectionId: collectionId);
+          },
+        ),
+        GoRoute(
+          path: Routes.searchResultsPath,
+          builder: (context, state) =>
+              SearchResultsScreen(query: state.uri.queryParameters['q'] ?? ''),
+        ),
+        GoRoute(
+          path: Routes.hashtagTemplate,
+          builder: (context, state) =>
+              HashtagScreen(tag: state.pathParameters['tag'] ?? ''),
+        ),
+        GoRoute(
+          path: Routes.settings,
+          builder: (context, state) => const SettingsScreen(),
+        ),
+        GoRoute(
+          path: Routes.editProfile,
+          builder: (context, state) => const EditProfileScreen(),
+        ),
+        GoRoute(
+          path: Routes.blockedAccounts,
+          builder: (context, state) => const BlockedAccountsScreen(),
+        ),
+        // Profiles come last: `/:username` matches any single path segment,
+        // so every fixed path above must be tried first.
+        GoRoute(
+          path: Routes.prefixedFollowersTemplate,
+          builder: (context, state) => _connections(state, following: false),
+        ),
+        GoRoute(
+          path: Routes.prefixedFollowingTemplate,
+          builder: (context, state) => _connections(state, following: true),
+        ),
+        GoRoute(
+          path: Routes.prefixedProfileTemplate,
+          builder: (context, state) => _profile(state),
+        ),
+        GoRoute(
+          path: Routes.followersTemplate,
+          builder: (context, state) => _connections(state, following: false),
+        ),
+        GoRoute(
+          path: Routes.followingTemplate,
+          builder: (context, state) => _connections(state, following: true),
+        ),
+        GoRoute(
+          path: Routes.profileTemplate,
+          builder: (context, state) => _profile(state),
+        ),
+      ],
     ),
   ];
 }
@@ -309,7 +359,7 @@ class _NotFoundScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(leading: const AppBackButton()),
       body: MessageView(
         icon: Icons.link_off,
         message: "This page doesn't exist.",

@@ -26,6 +26,8 @@ class BottomButton extends StatelessWidget {
       button: true,
       selected: isSelected,
       label: label,
+      // excludeSemantics drops the InkResponse's tap action.
+      onTap: onTap,
       excludeSemantics: true,
       child: Tooltip(
         message: label,

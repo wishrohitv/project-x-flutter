@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/shared/model/post_model.dart';
 import '../../../../core/shared/pagination/paged_cubit.dart';
+import '../../../../core/shared/widgets/app_back_button.dart';
 import '../../../../core/shared/widgets/post_card/post_list_view.dart';
 import '../../../../core/shared/widgets/state_views.dart';
 import '../../../domains/posts/cubit/post_store_cubit.dart';
@@ -125,13 +126,7 @@ class _PostScreenState extends State<PostScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Post'),
-          leading: context.canPop()
-              ? null
-              : IconButton(
-                  tooltip: 'Home',
-                  onPressed: () => context.go(Routes.home),
-                  icon: const Icon(EneftyIcons.home_2_outline),
-                ),
+          leading: const AppBackButton(),
         ),
         body: BlocBuilder<PostDetailCubit, PostDetailState>(
           bloc: _detail,

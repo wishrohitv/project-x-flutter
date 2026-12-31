@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/router/routes.dart';
+import '../../../../core/shared/widgets/app_back_button.dart';
 import '../../../../core/shared/model/post_model.dart';
 import '../../../../core/shared/pagination/paged_cubit.dart';
 import '../../../../core/shared/pagination/paged_list_view.dart';
@@ -118,6 +119,7 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
     final collection = _collection;
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: Text(
           collection?.name ?? 'Collection',
           maxLines: 1,

@@ -57,7 +57,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        leading: const AppDrawerProfile(),
+        leading: tabBarLeading(context),
         title: const Text('Collections'),
         actions: [
           if (loggedIn)

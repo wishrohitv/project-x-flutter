@@ -76,6 +76,15 @@ void main() {
       expect(Routes.requiresLogin(pathOf(location)), isTrue);
     });
 
+    test('connections need login with or without the /profile prefix', () {
+      expect(Routes.requiresLogin('/bob/followers'), isTrue);
+      expect(Routes.requiresLogin('/bob/following'), isTrue);
+      expect(Routes.requiresLogin('/profile/home/followers'), isTrue);
+      expect(Routes.requiresLogin('/bob'), isFalse);
+      expect(Routes.requiresLogin('/profile/home'), isFalse);
+      expect(Routes.requiresLogin('/bob/other'), isFalse);
+    });
+
     test('unknown engagement kinds are not private routes', () {
       expect(Routes.requiresLogin('/post/5/other'), isFalse);
       expect(Routes.requiresLogin('/collection/abc'), isFalse);
@@ -137,9 +146,19 @@ void main() {
       expect(queryOf(Routes.media(url)), {'url': url});
     });
 
-    test('profile and hashtag encode the path segment', () {
-      expect(Routes.profile('bob'), '/profile/bob');
-      expect(Routes.profile('a b'), '/profile/a%20b');
+    test('profiles live at the root and encode the username', () {
+      expect(Routes.profile('bob'), '/bob');
+      expect(Routes.profile('a b'), '/a%20b');
+    });
+
+    test('usernames that clash with an app path get the /profile prefix', () {
+      expect(Routes.profile('home'), '/profile/home');
+      expect(Routes.profile('Settings'), '/profile/Settings');
+      expect(Routes.profile('profile'), '/profile/profile');
+      expect(Routes.profile('homer'), '/homer');
+    });
+
+    test('hashtag encodes the path segment', () {
       expect(Routes.hashtag('#cats'), '/hashtag/cats');
       expect(Routes.hashtag('cats'), '/hashtag/cats');
 
@@ -148,12 +167,20 @@ void main() {
       expect(Uri.decodeComponent(unicode.split('/').last), 'मीम');
     });
 
-    test('connections carries the id and tab', () {
+    test('connections sit under the profile and carry the id', () {
       final location = Routes.connections('bob', userId: 3, following: true);
 
-      expect(pathOf(location), '/profile/bob/connections');
-      expect(queryOf(location), {'id': '3', 'tab': 'following'});
-      expect(queryOf(Routes.connections('bob', userId: 3))['tab'], 'followers');
+      expect(pathOf(location), '/bob/following');
+      expect(queryOf(location), {'id': '3'});
+      expect(Routes.connections('bob', userId: 3), '/bob/followers?id=3');
+    });
+
+    test('connections without an id have no query', () {
+      expect(Routes.connections('bob'), '/bob/followers');
+      expect(
+        Routes.connections('home', following: true),
+        '/profile/home/following',
+      );
     });
 
     test('searchResults encodes # and &', () {

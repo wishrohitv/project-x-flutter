@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/shared/pagination/paged_cubit.dart';
 import '../../../../core/shared/pagination/paged_list_view.dart';
 import '../../../../core/shared/widgets/app_drawer_profile.dart';
+import '../../../../core/shared/widgets/app_layout.dart';
 import '../../../../core/shared/widgets/state_views.dart';
 import '../../../../core/shared/widgets/user/user_tile.dart';
 import '../../data/models/trending_hashtag.dart';
@@ -79,8 +80,8 @@ class _SearchScreenState extends State<SearchScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        leading: const AppDrawerProfile(),
-        titleSpacing: 0,
+        leading: tabBarLeading(context),
+        titleSpacing: isWideLayout(context) ? 16 : 0,
         title: SearchField(
           controller: _controller,
           focusNode: _focusNode,

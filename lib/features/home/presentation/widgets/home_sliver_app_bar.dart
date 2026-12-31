@@ -26,7 +26,7 @@ class HomeSliverAppBar extends StatelessWidget {
       snap: true,
       automaticallyImplyLeading: false,
       toolbarHeight: 52,
-      leading: const AppDrawerProfile(),
+      leading: tabBarLeading(context),
       centerTitle: true,
       title: ClipRRect(
         borderRadius: BorderRadius.circular(50),

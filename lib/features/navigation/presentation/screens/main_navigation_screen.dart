@@ -6,9 +6,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/cubits/app_user_cubit.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/shared/widgets/app_drawer_profile.dart';
+import '../../../../core/shared/widgets/app_layout.dart';
 import '../../../../core/shared/widgets/dialogs/auth_bottom_sheet.dart';
 import '../../../../core/shared/widgets/drawer_menu.dart';
-import '../../../../core/shared/widgets/responsive_page.dart';
 import '../bloc/navigation_bloc.dart';
 import '../widgets/bottom_button.dart';
 
@@ -66,10 +66,6 @@ class MainNavigationScreen extends StatefulWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  /// Windows at least this wide get a navigation rail instead of the
-  /// bottom bar.
-  static const wideLayoutWidth = 900.0;
-
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
@@ -100,31 +96,23 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isWide =
-        MediaQuery.sizeOf(context).width >=
-        MainNavigationScreen.wideLayoutWidth;
+    // Wide windows get the persistent sidebar from AppLayout instead, with
+    // its own "Post" button and account menu.
+    final isWide = isWideLayout(context);
     if (_wasWide == true && !isWide) {
-      // Scrolling may have "hidden" the bar while the rail was shown.
+      // Scrolling may have "hidden" the bar while the sidebar was shown.
       context.read<NavigationBloc>().add(const NavigationBarShowEvent());
     }
     _wasWide = isWide;
     final currentIndex = widget.navigationShell.currentIndex;
     return Scaffold(
       key: appDrawerScaffoldKey,
-      drawer: const DrawerMenu(),
-      body: isWide
-          ? Row(
-              children: [
-                _SideRail(currentIndex: currentIndex, onSelect: _select),
-                const VerticalDivider(width: 1, thickness: 0.5),
-                Expanded(child: ResponsivePage(child: widget.navigationShell)),
-              ],
-            )
-          : widget.navigationShell,
+      drawer: isWide ? null : const DrawerMenu(),
+      body: widget.navigationShell,
       bottomNavigationBar: isWide
           ? null
           : _BottomBar(currentIndex: currentIndex, onSelect: _select),
-      floatingActionButton: _NewPostButton(alwaysVisible: isWide),
+      floatingActionButton: isWide ? null : const _NewPostButton(),
     );
   }
 }
@@ -184,46 +172,14 @@ class _BottomBar extends StatelessWidget {
   }
 }
 
-class _SideRail extends StatelessWidget {
-  const _SideRail({required this.currentIndex, required this.onSelect});
-
-  final int currentIndex;
-  final ValueChanged<int> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      right: false,
-      child: NavigationRail(
-        selectedIndex: currentIndex,
-        onDestinationSelected: onSelect,
-        labelType: NavigationRailLabelType.all,
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        destinations: [
-          for (final destination in _destinations)
-            NavigationRailDestination(
-              icon: Icon(destination.icon),
-              selectedIcon: Icon(destination.selectedIcon),
-              label: Text(destination.label),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _NewPostButton extends StatelessWidget {
-  const _NewPostButton({required this.alwaysVisible});
-
-  /// Wide layouts never hide the button.
-  final bool alwaysVisible;
+  const _NewPostButton();
 
   @override
   Widget build(BuildContext context) {
-    final barVisible = context.select(
+    final visible = context.select(
       (NavigationBloc bloc) => bloc.state.showBottomBar,
     );
-    final visible = alwaysVisible || barVisible;
     final colors = Theme.of(context).colorScheme;
     return _Hideable(
       visible: visible,

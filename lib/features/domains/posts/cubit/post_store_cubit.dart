@@ -187,6 +187,12 @@ class PostStoreCubit extends Cubit<PostStoreState> {
     emit(state.copyWith(createdCount: state.createdCount + 1));
   }
 
+  /// Call after a quote of [post] is published.
+  void quoteAdded(PostModel post) {
+    final current = state.resolve(post);
+    upsert(current.copyWith(quoteCount: current.quoteCount + 1));
+  }
+
   /// Call after a reply to [post] is published.
   void replyAdded(PostModel post) {
     final current = state.resolve(post);

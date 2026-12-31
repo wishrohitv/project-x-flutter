@@ -22,9 +22,37 @@ class Routes {
   static const postEngagementTemplate = '/post/:postId/:kind';
   static const mediaPath = '/media';
 
-  // People
-  static const profileTemplate = '/profile/:username';
-  static const connectionsTemplate = '/profile/:username/connections';
+  // People. Profiles live at the root (`/<username>`), like most social
+  // sites. Usernames that clash with an app path use `/profile/<username>`.
+  static const profileTemplate = '/:username';
+  static const followersTemplate = '/:username/followers';
+  static const followingTemplate = '/:username/following';
+  static const prefixedProfileTemplate = '/profile/:username';
+  static const prefixedFollowersTemplate = '/profile/:username/followers';
+  static const prefixedFollowingTemplate = '/profile/:username/following';
+
+  /// First path segments the app uses itself, so they can't be profile URLs.
+  static const reservedNames = {
+    'splash',
+    'login',
+    'signup',
+    'otp',
+    'forgot-password',
+    'reset-password',
+    'home',
+    'search',
+    'notification',
+    'collection',
+    'compose',
+    'post',
+    'media',
+    'profile',
+    'bookmarks',
+    'liked-posts',
+    'my-templates',
+    'hashtag',
+    'settings',
+  };
 
   // Lists and settings
   static const bookmarks = '/bookmarks';
@@ -84,20 +112,24 @@ class Routes {
   static String media(String url) =>
       Uri(path: mediaPath, queryParameters: {'url': url}).toString();
 
-  static String profile(String username) =>
-      '/profile/${Uri.encodeComponent(username)}';
+  /// Profile URL: `/<username>`, or `/profile/<username>` for usernames that
+  /// clash with an app path.
+  static String profile(String username) {
+    final encoded = Uri.encodeComponent(username);
+    return reservedNames.contains(username.toLowerCase())
+        ? '/profile/$encoded'
+        : '/$encoded';
+  }
 
-  /// Followers or following list for a user.
+  /// Followers or following list for a user. [userId] saves a profile
+  /// request; without it the screen looks the user up by name.
   static String connections(
     String username, {
-    required int userId,
+    int? userId,
     bool following = false,
   }) => Uri(
-    path: '/profile/${Uri.encodeComponent(username)}/connections',
-    queryParameters: {
-      'id': '$userId',
-      'tab': following ? 'following' : 'followers',
-    },
+    path: '${profile(username)}/${following ? 'following' : 'followers'}',
+    queryParameters: userId == null ? null : {'id': '$userId'},
   ).toString();
 
   static String collection(int collectionId) => '/collection/$collectionId';
@@ -125,7 +157,7 @@ class Routes {
   static final _privatePatterns = [
     RegExp(r'^/collection/\d+$'),
     RegExp(r'^/post/\d+/(likes|reposts|bookmarks|quotes)$'),
-    RegExp(r'^/profile/[^/]+/connections$'),
+    RegExp(r'^(/profile)?/[^/]+/(followers|following)$'),
   ];
 
   /// Whether [path] (without the query string) needs a signed-in user.
@@ -135,11 +167,6 @@ class Routes {
   }
 
   /// Screens that a signed-in user should not see.
-  static bool isAuthScreen(String path) => const {
-    login,
-    signup,
-    otp,
-    forgotPassword,
-    resetPassword,
-  }.contains(path);
+  static bool isAuthScreen(String path) =>
+      const {login, signup, otp, forgotPassword, resetPassword}.contains(path);
 }

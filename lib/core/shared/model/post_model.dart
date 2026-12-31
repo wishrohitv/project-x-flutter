@@ -27,6 +27,7 @@ class PostModel extends Equatable {
     this.repostCount = 0,
     this.bookmarkCount = 0,
     this.repliesCount = 0,
+    this.quoteCount = 0,
     this.isLiked = false,
     this.isBookmarked = false,
     this.isReposted = false,
@@ -61,6 +62,9 @@ class PostModel extends Equatable {
   final int repostCount;
   final int bookmarkCount;
   final int repliesCount;
+
+  /// Posts that quote this one.
+  final int quoteCount;
   final bool isLiked;
   final bool isBookmarked;
   final bool isReposted;
@@ -97,6 +101,7 @@ class PostModel extends Equatable {
       repostCount: asInt(post['repost_count']),
       bookmarkCount: asInt(post['bookmark_count']),
       repliesCount: asInt(post['replies_count']),
+      quoteCount: asInt(post['quote_count']),
       isLiked: asBool(post['is_liked']),
       isBookmarked: asBool(post['is_bookmarked']),
       isReposted: asBool(post['is_reposted']),
@@ -124,6 +129,7 @@ class PostModel extends Equatable {
       'repost_count': repostCount,
       'bookmark_count': bookmarkCount,
       'replies_count': repliesCount,
+      'quote_count': quoteCount,
       'is_liked': isLiked,
       'is_bookmarked': isBookmarked,
       'is_reposted': isReposted,
@@ -145,6 +151,7 @@ class PostModel extends Equatable {
     int? repostCount,
     int? bookmarkCount,
     int? repliesCount,
+    int? quoteCount,
     bool? isLiked,
     bool? isBookmarked,
     bool? isReposted,
@@ -168,6 +175,7 @@ class PostModel extends Equatable {
       repostCount: repostCount ?? this.repostCount,
       bookmarkCount: bookmarkCount ?? this.bookmarkCount,
       repliesCount: repliesCount ?? this.repliesCount,
+      quoteCount: quoteCount ?? this.quoteCount,
       isLiked: isLiked ?? this.isLiked,
       isBookmarked: isBookmarked ?? this.isBookmarked,
       isReposted: isReposted ?? this.isReposted,
@@ -194,6 +202,7 @@ class PostModel extends Equatable {
     repostCount,
     bookmarkCount,
     repliesCount,
+    quoteCount,
     isLiked,
     isBookmarked,
     isReposted,

@@ -11,6 +11,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/shared/model/user_model.dart';
 import '../../../../core/shared/utils/format_date.dart';
+import '../../../../core/shared/widgets/app_back_button.dart';
 import '../../../../core/shared/widgets/c_icon_button.dart';
 import '../../../../core/shared/widgets/dialogs/auth_bottom_sheet.dart';
 import '../../../../core/shared/widgets/user/follow_button.dart';
@@ -342,12 +343,11 @@ class ProfileToolbar extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    if (context.canPop())
-                      CIconButton(
-                        icon: LucideIcons.arrowLeft,
-                        tooltip: 'Back',
-                        onPressed: () => context.pop(),
-                      ),
+                    CIconButton(
+                      icon: LucideIcons.arrowLeft,
+                      tooltip: 'Back',
+                      onPressed: () => goBackOrHome(context),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: ExcludeSemantics(

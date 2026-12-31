@@ -63,9 +63,14 @@ Backend /api/v1
 - **Guests** can open everything except the paths in `Routes.requiresLogin`: notifications, collections, the composer, saved posts, settings subpages, search results, engagement lists and connections. Those redirect to `/login?from=...`.
 - **After login:** the router moves to `from`, but only if it's a path inside the app.
 - **Signed-in users** are sent away from the auth screens.
-- **Deep links and refresh:** every screen can be rebuilt from its URL alone (`/post/:id`, `/collection/:id`, `/search/results?q=`, `/media?url=`, ...), so a browser refresh, a shared link or back/forward on the web never loses data. `extra` is only a shortcut, for example to show a post instantly while it reloads.
+- **Deep links and refresh:** every screen can be rebuilt from its URL alone (`/post/:id`, `/<username>`, `/collection/:id`, `/search/results?q=`, `/media?url=`, ...), so a browser refresh, a shared link or back/forward on the web never loses data. `extra` is only a shortcut, for example to show a post instantly while it reloads.
+- **Web URLs:** `main.dart` calls `usePathUrlStrategy()`, so addresses have no `#`. `GoRouter.optionURLReflectsImperativeAPIs` is on, so `push` updates the address bar too, and it always shows the page on screen. The web server must answer every app path with `index.html` (see the README).
+- **Profiles** live at the root: `/<username>`, plus `/<username>/followers` and `/<username>/following` (an optional `?id=` saves one profile request). These routes are declared last, because `/:username` matches any single path segment. Usernames in `Routes.reservedNames` (the app's own first path segments, such as `settings`) get `/profile/<username>` instead. `Routes.profile` and `Routes.connections` pick the right form, and `router_test.dart` checks that every fixed first segment is reserved.
 - **Unknown paths** show a "This page doesn't exist" screen.
-- **Tabs:** a `StatefulShellRoute` holds Home, Search, Notifications and Collections. `MainNavigationScreen` shows a bottom bar on narrow windows and a navigation rail on windows 900 px or wider. Wide windows also get a centered 680 px column (`ResponsivePage`).
+- **Layout shell:** a `ShellRoute` puts `AppLayout` (`core/shared/widgets/app_layout.dart`) around the tabs and every page opened on top of them. Windows 900 px or wider (`isWideLayout`) get a sidebar that stays in place while pages change, with labels from 1200 px, next to a centered 680 px column (`ResponsivePage`). The splash screen, the auth screens and the media viewer sit outside the shell and fill the window.
+- **Sidebar:** tab items switch tabs with `go`, which also closes pages opened on top. Bookmarks, Profile and Settings open with `pushReplacement` when a page is already on top, so sidebar pages don't pile up, and with `push` otherwise. The highlighted item follows the router's current path.
+- **Tabs:** a `StatefulShellRoute` inside the shell holds Home, Search, Notifications and Collections. On narrow windows `MainNavigationScreen` adds the bottom bar, the drawer and the new-post button. On wide windows the sidebar replaces all three.
+- **Top-left corner:** pages opened on top of the tabs use `AppBackButton`. It goes back, or to the home feed when there's nothing to go back to (after a refresh or from a shared link). Tab pages show the drawer avatar on narrow windows and nothing on wide ones (`tabBarLeading`).
 
 ## Shared stores
 
@@ -77,6 +82,7 @@ Two app-wide cubits keep data consistent across screens.
 - Like, bookmark and repost update optimistically, then take the server's answer: the backend toggles on both POST and DELETE, so its response decides the final state. Failures roll back.
 - A second tap while a request is pending is ignored.
 - It also tracks deleted posts (lists hide them), posts that can't be loaded (quoted posts show "This post isn't available"), and `createdCount`, which tells the home feed to reload after you publish.
+- After you publish, `replyAdded` and `quoteAdded` raise the counts on the target post. Private quotes aren't counted, matching the server's `quote_count`.
 
 **`UserRelationsCubit`** (`features/domains/user/cubit/`)
 - Holds follow and block state by user id, plus a follower-count delta.
@@ -101,6 +107,7 @@ Both stores report errors and confirmations on streams that `main.dart` shows as
 - Files are checked against the backend limits before upload: JPEG, PNG, WebP or GIF up to 5 MB; MP4 up to 19 MB; profile pictures up to 2 MB.
 - Previews use `Image.memory`. Nothing uses `dart:io`, so all of it works in Chrome.
 - Post videos use `video_player`. The player is created on the first tap, starts muted, and is disposed with the widget.
+- A playing video pauses when less than half of it is on screen (`visibility_detector`), and when its page is covered or its tab is hidden: navigators and the tab shell turn `TickerMode` off for those subtrees. It resumes when it's back, unless the viewer paused it.
 - Media marked sensitive is blurred until tapped.
 
 ## Theme and layout
@@ -112,6 +119,6 @@ Both stores report errors and confirmations on streams that `main.dart` shows as
 ## Conventions
 
 - **Folders:** feature-first, `features/<feature>/data/{models,repositories}` and `presentation/{bloc|cubit,screens,widgets}`. Cross-feature state lives in `features/domains/`, and shared UI in `core/shared/widgets/`.
-- **Navigation:** only through `Routes` builders plus `context.push`, `go` and `pop`.
+- **Navigation:** only through `Routes` builders plus `context.push`, `go` and `pop`. Pages opened on top of the tabs put `AppBackButton` in their app bar.
 - **Async UI:** after an `await` in UI code, check `mounted`. Dispose controllers and gesture recognizers. Icon-only buttons have tooltips.
 - **Errors:** show them with `errorMessage(e)`. Screens never parse error bodies.

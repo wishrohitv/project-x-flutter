@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/config.dart';
+import '../../../../core/shared/widgets/app_back_button.dart';
 import '../../../../core/cubits/app_theme_cubit.dart';
 import '../../../../core/cubits/app_user_cubit.dart';
 import '../../../../core/router/routes.dart';
@@ -27,7 +28,10 @@ class SettingsScreen extends StatelessWidget {
       (AppUserCubit appUser) => appUser.isLoggedIn,
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: const Text('Settings'),
+      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final side = math.max(

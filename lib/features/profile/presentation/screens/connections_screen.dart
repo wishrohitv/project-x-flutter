@@ -5,21 +5,28 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/shared/model/user_summary.dart';
 import '../../../../core/shared/pagination/paged_cubit.dart';
 import '../../../../core/shared/pagination/paged_list_view.dart';
+import '../../../../core/shared/utils/app_errors.dart';
+import '../../../../core/shared/widgets/app_back_button.dart';
+import '../../../../core/shared/widgets/state_views.dart';
 import '../../../../core/shared/widgets/user/user_tile.dart';
 import '../../../domains/user/data/user_repository.dart';
+import '../../data/repositories/profile_repository.dart';
 import '../widgets/profile_header.dart';
 
 /// Followers and following lists of one user. Needs a login.
+///
+/// Opened from a profile the user id comes along in the URL (`?id=`); from
+/// a pasted link without it, the screen looks the user up by name first.
 class ConnectionsScreen extends StatefulWidget {
   const ConnectionsScreen({
     super.key,
     required this.username,
-    required this.userId,
+    this.userId,
     this.showFollowing = false,
   });
 
   final String username;
-  final int userId;
+  final int? userId;
 
   /// Open on the "Following" tab instead of "Followers".
   final bool showFollowing;
@@ -35,6 +42,14 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
     vsync: this,
     initialIndex: widget.showFollowing ? 1 : 0,
   );
+  late int? _userId = widget.userId;
+  String? _lookupError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_userId == null) _lookUpUser();
+  }
 
   @override
   void dispose() {
@@ -42,12 +57,22 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
     super.dispose();
   }
 
+  Future<void> _lookUpUser() async {
+    setState(() => _lookupError = null);
+    try {
+      final user = await ProfileRepository().getProfile(widget.username);
+      if (mounted) setState(() => _userId = user.userId);
+    } catch (error) {
+      if (mounted) setState(() => _lookupError = errorMessage(error));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final repository = context.read<UserRepository>();
-    final userId = widget.userId;
+    final userId = _userId;
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: Text('@${widget.username}'),
         bottom: TabBar(
           controller: _tabs,
@@ -57,23 +82,32 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabs,
-        children: [
-          _PeopleTab(
-            key: const ValueKey('followers'),
-            loader: (offset, limit) =>
-                repository.getFollowers(userId, limit: limit, offset: offset),
-            emptyMessage: 'No followers yet',
-          ),
-          _PeopleTab(
-            key: const ValueKey('following'),
-            loader: (offset, limit) =>
-                repository.getFollowings(userId, limit: limit, offset: offset),
-            emptyMessage: 'Not following anyone yet',
-          ),
-        ],
-      ),
+      body: userId == null
+          ? (_lookupError == null
+                ? const LoadingView()
+                : ErrorView(message: _lookupError!, onRetry: _lookUpUser))
+          : _lists(context, userId),
+    );
+  }
+
+  Widget _lists(BuildContext context, int userId) {
+    final repository = context.read<UserRepository>();
+    return TabBarView(
+      controller: _tabs,
+      children: [
+        _PeopleTab(
+          key: const ValueKey('followers'),
+          loader: (offset, limit) =>
+              repository.getFollowers(userId, limit: limit, offset: offset),
+          emptyMessage: 'No followers yet',
+        ),
+        _PeopleTab(
+          key: const ValueKey('following'),
+          loader: (offset, limit) =>
+              repository.getFollowings(userId, limit: limit, offset: offset),
+          emptyMessage: 'Not following anyone yet',
+        ),
+      ],
     );
   }
 }
