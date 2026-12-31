@@ -13,6 +13,7 @@ import '../../../../core/shared/utils/app_snackbar.dart';
 import '../../../../core/shared/widgets/dialogs/auth_bottom_sheet.dart';
 import '../../../../core/shared/widgets/highlight_text_controller.dart';
 import '../../../domains/posts/cubit/post_store_cubit.dart';
+import '../../data/models/compose_draft.dart';
 import '../cubit/compose_post_cubit.dart';
 import 'compose_media_preview.dart';
 
@@ -87,12 +88,22 @@ class _ReplyBarState extends State<ReplyBar> {
     widget.onReplied();
   }
 
+  /// Moves the reply to the full editor, text and media included. When the
+  /// editor closes, the reply was either posted or discarded there, so the
+  /// bar is emptied either way.
   Future<void> _openEditor() async {
     final posted = await context.push<bool>(
       Routes.composeWith(replyTo: widget.post.postId),
-      extra: widget.post,
+      extra: ComposeDraft(
+        target: widget.post,
+        text: _controller.text,
+        media: _compose.state.media,
+      ),
     );
-    if (posted == true && mounted) widget.onReplied();
+    if (!mounted) return;
+    _controller.clear();
+    _compose.reset();
+    if (posted == true) widget.onReplied();
   }
 
   @override

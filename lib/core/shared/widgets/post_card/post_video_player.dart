@@ -3,17 +3,22 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
+import 'video_session.dart';
+
 /// A post video. Nothing loads until the first tap: before that it shows a
 /// dark poster with a play button.
 ///
-/// Playback starts muted because browsers block autoplay with sound. The
-/// controls sit below the picture so they also work over the web `<video>`
-/// element.
+/// - Playback starts muted, because browsers block autoplay with sound, and
+///   plays once: at the end a replay button appears.
+/// - Every player of the same URL shares one [VideoSession]. A video started
+///   in the feed keeps playing, from the same moment, on the post's page and
+///   back in the feed.
+/// - Once no player of it is in view (less than half on screen, covered by
+///   another page, or in a hidden tab), the video stops and goes back to its
+///   poster.
 ///
-/// The video pauses when less than half of it is on screen, when another
-/// page opens on top (a post, a profile) and when its tab is hidden. It
-/// resumes when it comes back, unless the viewer paused it. The player is
-/// released when the widget is disposed.
+/// The controls sit below the picture so they also work over the web
+/// `<video>` element.
 class PostVideoPlayer extends StatefulWidget {
   const PostVideoPlayer({super.key, required this.url, this.maxHeight = 420});
 
@@ -25,155 +30,140 @@ class PostVideoPlayer extends StatefulWidget {
 }
 
 class _PostVideoPlayerState extends State<PostVideoPlayer> {
-  /// Below this share of the player on screen, the video pauses.
+  /// Below this share of the player on screen, it counts as out of view.
   static const _minVisibleFraction = 0.5;
 
-  VideoPlayerController? _controller;
-  bool _failed = false;
+  VideoSession? _session;
+
+  /// Why the last session ended, when it failed.
+  String? _error;
 
   /// False while the page is covered by another page or sits in a hidden
   /// tab. Navigators and the tab shell turn tickers off for those subtrees.
   bool _pageActive = true;
 
-  /// Whether enough of the player is on screen. The video only starts from
-  /// a tap on it, so it starts out visible.
+  /// Whether enough of the player is on screen. Assumed until the first
+  /// visibility check, since players start from a tap or a page opening.
   bool _onScreen = true;
-
-  /// Set when the video was paused for being out of sight, so it resumes
-  /// when it's back. Cleared when the viewer plays or pauses it.
-  bool _autoPaused = false;
 
   final _visibilityKey = UniqueKey();
 
-  bool get _canPlay => _pageActive && _onScreen;
+  bool get _isActive => _pageActive && _onScreen;
+
+  @override
+  void initState() {
+    super.initState();
+    VideoSession.started.addListener(_joinStartedSession);
+    _join(VideoSession.of(widget.url));
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final active = TickerMode.valuesOf(context).enabled;
-    if (active != _pageActive) {
-      _pageActive = active;
-      _syncPlayback();
-    }
+    if (active == _pageActive) return;
+    _pageActive = active;
+    _session?.setActive(this, _isActive);
   }
 
   @override
   void didUpdateWidget(PostVideoPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url) {
-      _release();
-      _failed = false;
+      _leave();
+      _error = null;
+      _onScreen = true;
+      _join(VideoSession.of(widget.url));
     }
   }
 
   @override
   void dispose() {
-    _release();
+    VideoSession.started.removeListener(_joinStartedSession);
+    _leave();
     super.dispose();
   }
 
-  void _release() {
-    final controller = _controller;
-    _controller = null;
-    _autoPaused = false;
+  /// Joins a session started by another player of the same video, so the
+  /// video can come here when that player goes away (for example back from
+  /// the post's page).
+  void _joinStartedSession() {
+    if (_session != null || !mounted) return;
+    final session = VideoSession.of(widget.url);
+    if (session != null) setState(() => _join(session));
+  }
+
+  void _join(VideoSession? session) {
+    if (session == null || session.isEnded || identical(session, _session)) {
+      return;
+    }
+    _session = session;
+    session.attach(this);
+    session.addListener(_onSessionChanged);
+    session.setActive(this, _isActive);
+  }
+
+  void _leave() {
+    final session = _session;
+    if (session == null) return;
+    _session = null;
+    session.removeListener(_onSessionChanged);
+    session.detach(this);
+  }
+
+  void _onSessionChanged() {
+    final session = _session;
+    if (session == null || !mounted) return;
+    setState(() {
+      if (session.isEnded) {
+        session.removeListener(_onSessionChanged);
+        _session = null;
+        _error = session.error;
+        _onScreen = true;
+      }
+    });
+  }
+
+  void _play() {
+    setState(() => _error = null);
+    final session = VideoSession.start(widget.url);
+    _join(session);
+    // The tap means the player is in view.
     _onScreen = true;
-    if (controller == null) return;
-    controller.removeListener(_onValueChanged);
-    if (controller.value.isInitialized) controller.pause();
-    controller.dispose();
+    session.setActive(this, _isActive);
   }
 
   void _onVisibilityChanged(VisibilityInfo info) {
-    // Can fire after the player is gone.
-    if (!mounted) return;
+    if (!mounted || _session == null) return;
+    // A covered page isn't painted, so it looks invisible. Keep what was
+    // known before it was covered; the page being inactive already counts.
+    if (!_pageActive) return;
     final onScreen = info.visibleFraction >= _minVisibleFraction;
     if (onScreen == _onScreen) return;
     _onScreen = onScreen;
-    _syncPlayback();
-  }
-
-  /// Pauses a playing video that went out of sight, and resumes one that
-  /// was paused that way once it's back.
-  void _syncPlayback() {
-    final controller = _controller;
-    if (controller == null || !controller.value.isInitialized) return;
-    if (!_canPlay) {
-      if (controller.value.isPlaying) {
-        _autoPaused = true;
-        controller.pause();
-      }
-    } else if (_autoPaused) {
-      _autoPaused = false;
-      controller.play();
-    }
-  }
-
-  Future<void> _start() async {
-    if (_controller != null) return;
-    final controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
-    setState(() {
-      _controller = controller;
-      _failed = false;
-    });
-    controller.addListener(_onValueChanged);
-    // The controller may be released (scrolled away, retried) during any of
-    // these awaits; using it after that throws.
-    bool released() => !mounted || _controller != controller;
-    try {
-      await controller.initialize();
-      if (released()) return;
-      await controller.setVolume(0);
-      if (released()) return;
-      await controller.setLooping(true);
-      if (released()) return;
-      if (_canPlay) {
-        await controller.play();
-      } else {
-        // Went out of sight while loading: start once it's back.
-        _autoPaused = true;
-      }
-    } catch (error) {
-      debugPrint('Video failed to load: $error');
-      if (mounted && _controller == controller) setState(() => _failed = true);
-    }
-  }
-
-  void _onValueChanged() {
-    final controller = _controller;
-    if (controller == null || !mounted) return;
-    if (controller.value.hasError && !_failed) setState(() => _failed = true);
-  }
-
-  void _retry() {
-    _release();
-    _start();
-  }
-
-  void _togglePlay(VideoPlayerController controller) {
-    _autoPaused = false;
-    controller.value.isPlaying ? controller.pause() : controller.play();
-  }
-
-  void _toggleMute(VideoPlayerController controller) {
-    controller.setVolume(controller.value.volume == 0 ? 1 : 0);
+    _session?.setActive(this, _isActive);
   }
 
   @override
   Widget build(BuildContext context) {
-    final controller = _controller;
+    final session = _session;
     final Widget child;
-    if (_failed) {
-      child = _VideoMessage(
-        icon: EneftyIcons.video_slash_outline,
-        message: "Can't play this video",
-        actionLabel: 'Try again',
-        onAction: _retry,
-      );
-    } else if (controller == null) {
-      child = _Poster(onPlay: _start);
+    if (session == null) {
+      final error = _error;
+      child = error == null
+          ? _Poster(onPlay: _play)
+          : _VideoMessage(
+              icon: EneftyIcons.video_slash_outline,
+              message: error,
+              actionLabel: 'Try again',
+              onAction: _play,
+            );
     } else {
+      // Only one player shows the picture; the others keep their size and
+      // controls, so nothing jumps when the picture moves.
+      final showsPicture = identical(session.owner, this);
       child = ValueListenableBuilder<VideoPlayerValue>(
-        valueListenable: controller,
+        valueListenable: session.controller,
         builder: (context, value, _) {
           if (!value.isInitialized) {
             return const AspectRatio(
@@ -184,11 +174,22 @@ class _PostVideoPlayerState extends State<PostVideoPlayer> {
             );
           }
           return _Player(
-            controller: controller,
+            controller: session.controller,
             value: value,
             maxHeight: widget.maxHeight,
-            onTogglePlay: () => _togglePlay(controller),
-            onToggleMute: () => _toggleMute(controller),
+            // The picture has nothing for screen readers (the buttons below
+            // do), and leaving it out keeps the web engine's accessibility
+            // tree consistent when the picture moves to another player.
+            picture: showsPicture
+                ? ExcludeSemantics(
+                    child: VideoPlayer(
+                      session.controller,
+                      key: session.pictureKey,
+                    ),
+                  )
+                : const SizedBox.expand(),
+            onTogglePlay: session.togglePlay,
+            onToggleMute: session.toggleMute,
           );
         },
       );
@@ -197,8 +198,8 @@ class _PostVideoPlayerState extends State<PostVideoPlayer> {
       borderRadius: BorderRadius.circular(16),
       child: ColoredBox(color: Colors.black, child: child),
     );
-    // Only a started video needs to know whether it's on screen.
-    if (controller == null) return framed;
+    // Only a started video needs to know whether it's in view.
+    if (session == null) return framed;
     return VisibilityDetector(
       key: _visibilityKey,
       onVisibilityChanged: _onVisibilityChanged,
@@ -249,6 +250,7 @@ class _Player extends StatelessWidget {
     required this.controller,
     required this.value,
     required this.maxHeight,
+    required this.picture,
     required this.onTogglePlay,
     required this.onToggleMute,
   });
@@ -256,6 +258,9 @@ class _Player extends StatelessWidget {
   final VideoPlayerController controller;
   final VideoPlayerValue value;
   final double maxHeight;
+
+  /// The video itself, or an empty box while another player shows it.
+  final Widget picture;
   final VoidCallback onTogglePlay;
   final VoidCallback onToggleMute;
 
@@ -263,7 +268,20 @@ class _Player extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isMuted = value.volume == 0;
+    final ended = value.isCompleted && !value.isPlaying;
     final buttonStyle = IconButton.styleFrom(foregroundColor: Colors.white);
+    final String playTooltip;
+    final IconData playIcon;
+    if (value.isPlaying) {
+      playTooltip = 'Pause';
+      playIcon = EneftyIcons.pause_bold;
+    } else if (ended) {
+      playTooltip = 'Replay';
+      playIcon = Icons.replay_rounded;
+    } else {
+      playTooltip = 'Play';
+      playIcon = EneftyIcons.play_bold;
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -273,10 +291,7 @@ class _Player extends StatelessWidget {
             heightFactor: 1,
             child: AspectRatio(
               aspectRatio: value.aspectRatio,
-              child: GestureDetector(
-                onTap: onTogglePlay,
-                child: VideoPlayer(controller),
-              ),
+              child: GestureDetector(onTap: onTogglePlay, child: picture),
             ),
           ),
         ),
@@ -293,14 +308,10 @@ class _Player extends StatelessWidget {
         Row(
           children: [
             IconButton(
-              tooltip: value.isPlaying ? 'Pause' : 'Play',
+              tooltip: playTooltip,
               onPressed: onTogglePlay,
               style: buttonStyle,
-              icon: Icon(
-                value.isPlaying
-                    ? EneftyIcons.pause_bold
-                    : EneftyIcons.play_bold,
-              ),
+              icon: Icon(playIcon),
             ),
             if (value.isBuffering)
               const SizedBox.square(

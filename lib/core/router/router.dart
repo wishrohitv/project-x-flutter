@@ -15,6 +15,7 @@ import '../../features/domains/posts/data/post_repository.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/navigation/presentation/screens/main_navigation_screen.dart';
 import '../../features/notification/presentation/screens/notification_page.dart';
+import '../../features/post/data/models/compose_draft.dart';
 import '../../features/post/presentation/screens/compose_post_screen.dart';
 import '../../features/post/presentation/screens/media_preview_screen.dart';
 import '../../features/post/presentation/screens/post_engagement_screen.dart';
@@ -27,6 +28,7 @@ import '../../features/profile/presentation/screens/user_posts_screen.dart';
 import '../../features/search/presentation/screens/hashtag_screen.dart';
 import '../../features/search/presentation/screens/search_results_screen.dart';
 import '../../features/search/presentation/screens/search_screen.dart';
+import '../../features/search/presentation/widgets/trends_panel.dart';
 import '../../features/settings/presentation/screens/blocked_accounts_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../cubits/app_user_cubit.dart';
@@ -187,7 +189,8 @@ class AppRouter {
     ),
     ShellRoute(
       navigatorKey: _layoutNavigatorKey,
-      builder: (context, state, child) => AppLayout(child: child),
+      builder: (context, state, child) =>
+          AppLayout(sidePanel: const TrendsPanel(), child: child),
       routes: [
         StatefulShellRoute.indexedStack(
           builder: (context, state, navigationShell) =>
@@ -229,12 +232,17 @@ class AppRouter {
         ),
         GoRoute(
           path: Routes.compose,
-          builder: (context, state) => ComposePostScreen(
-            replyToId: _intQuery(state, 'reply'),
-            quoteId: _intQuery(state, 'quote'),
-            editId: _intQuery(state, 'edit'),
-            initialPost: _extraPost(state),
-          ),
+          builder: (context, state) {
+            final extra = state.extra;
+            final draft = extra is ComposeDraft ? extra : null;
+            return ComposePostScreen(
+              replyToId: _intQuery(state, 'reply'),
+              quoteId: _intQuery(state, 'quote'),
+              editId: _intQuery(state, 'edit'),
+              initialPost: draft?.target ?? _extraPost(state),
+              draft: draft,
+            );
+          },
         ),
         GoRoute(
           path: Routes.postTemplate,

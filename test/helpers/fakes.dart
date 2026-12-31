@@ -8,6 +8,8 @@ import 'package:memer_in/core/shared/model/user_summary.dart';
 import 'package:memer_in/core/shared/utils/app_errors.dart';
 import 'package:memer_in/features/domains/posts/data/post_repository.dart';
 import 'package:memer_in/features/domains/user/data/user_repository.dart';
+import 'package:memer_in/features/search/data/models/trending_hashtag.dart';
+import 'package:memer_in/features/search/data/repositories/search_repository.dart';
 
 /// Base URL used by every test [ApiClient].
 const testBaseUrl = 'http://api.test/api/v1';
@@ -226,5 +228,46 @@ class FakeUserRepository extends UserRepository {
   @override
   Future<void> reportUser(int userId, String reason) async {
     calls.add('report $userId $reason');
+  }
+}
+
+/// A [SearchRepository] whose answers come from handlers set by each test.
+class FakeSearchRepository extends SearchRepository {
+  FakeSearchRepository() : super(offlineApiClient());
+
+  /// Every call, for example `people 5`, `hashtags` or `suggestions na`.
+  final List<String> calls = [];
+
+  Future<List<UserSummary>> Function() onTrendingPeople = () async => const [
+    UserSummary(userId: 9, username: 'deployrohit', name: 'Deploy rohit'),
+    UserSummary(userId: 99, username: 'me', name: 'Me'),
+    UserSummary(userId: 10, username: 'billubhai', name: 'Billu Bhai'),
+  ];
+
+  Future<List<TrendingHashtag>> Function() onTrending = () async => [
+    for (var i = 0; i < 8; i++) TrendingHashtag(word: 'tag$i', occur: 8 - i),
+  ];
+
+  Future<List<UserSummary>> Function(String query) onSuggestions =
+      (query) async => const [
+        UserSummary(userId: 1, username: 'nara', name: 'Nara'),
+      ];
+
+  @override
+  Future<List<UserSummary>> trendingPeople({int limit = 5}) {
+    calls.add('people $limit');
+    return onTrendingPeople();
+  }
+
+  @override
+  Future<List<TrendingHashtag>> trending() {
+    calls.add('hashtags');
+    return onTrending();
+  }
+
+  @override
+  Future<List<UserSummary>> suggestions(String query) {
+    calls.add('suggestions $query');
+    return onSuggestions(query);
   }
 }

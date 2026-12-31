@@ -10,13 +10,14 @@ A Flutter client for memer.in, a social app for sharing memes. It runs on Androi
 - **Posts:** text with @mentions and #hashtags, one image, GIF or MP4 video, public or private, optional "sensitive" flag. You can reply, quote, repost, like and bookmark, and the owner can edit, delete or mark a post as a meme template.
 - **Composer:** mention and hashtag suggestions, photo, video and camera (webcam on the web), size and type checks before upload.
 - **Post screen:** replies, a full-screen image viewer, and repost, quote, like and bookmark counts. Each count opens the list of people behind it.
-- **Videos:** load on the first tap and start muted. They pause when they scroll out of view, when another page opens on top and when you switch tabs, and resume when they're back, unless you paused them.
+- **Videos:** load on the first tap, start muted and play once (a replay button appears at the end). A video playing in the feed keeps playing, from the same moment, when you open its post, and back in the feed. When it's out of view (scrolled away, covered by another page, or in a hidden tab), it stops and goes back to its start.
+- **Replying:** the reply bar under a post can open the full editor, and the text and media go with it. Posting there or going back (and confirming the discard) empties the bar.
 - **Sharing:** copy link, the system share sheet, X, Facebook, WhatsApp, Reddit and Telegram.
 - **Profiles:** at `/<username>`, for example `/wishrohitv`. Posts, replies, templates, and liked posts (your own profile only), followers and following lists, follow, block and report, and editing your name, bio, country and photo.
 - **Collections:** create, rename and delete collections, save a post to one from its menu, and remove posts.
 - **Search:** people suggestions while typing, post and people results, and trending hashtags.
 - **Settings:** a system/light/dark theme, blocked accounts, and the terms link.
-- **Layout:** narrow windows get a bottom bar and a drawer. Windows 900 px or wider get a sidebar that stays in place on every page (feeds, posts, profiles, settings) and a centered column. The sidebar shows labels from 1200 px.
+- **Layout:** windows narrower than 600 px get a bottom bar and a drawer. From 600 px a sidebar stays in place on every page (feeds, posts, profiles, settings), icons only at first and with labels from 750 px. From 1024 px a side panel follows the page: a search box with people suggestions, trending people and trending hashtags. The columns sit side by side and are centered together.
 - **Web addresses:** every page has its own URL without a `#` (`/home`, `/post/6`, `/wishrohitv/followers`), and the address bar follows every page you open. Refresh, shared links and back/forward all work.
 
 Notifications (the tab, push messages, Socket.IO) were left out of this rebuild and still use the old code.
@@ -95,7 +96,7 @@ flutter test --concurrency=1
 flutter analyze
 ```
 
-The tests cover the API client, models, the post and user stores, the composer, pagination, routes and the router's route table, validators, the post list, the sidebar layout and the post stats row. `--concurrency=1` keeps memory use low on small machines.
+The tests cover the API client, models, the post and user stores, the composer and reply bar, pagination, routes and the router's route table, validators, the post list, the layout breakpoints, the side panel and its search box, video playback, and the post stats row. `--concurrency=1` keeps memory use low on small machines.
 
 ## Known limitations
 

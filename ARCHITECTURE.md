@@ -67,8 +67,18 @@ Backend /api/v1
 - **Web URLs:** `main.dart` calls `usePathUrlStrategy()`, so addresses have no `#`. `GoRouter.optionURLReflectsImperativeAPIs` is on, so `push` updates the address bar too, and it always shows the page on screen. The web server must answer every app path with `index.html` (see the README).
 - **Profiles** live at the root: `/<username>`, plus `/<username>/followers` and `/<username>/following` (an optional `?id=` saves one profile request). These routes are declared last, because `/:username` matches any single path segment. Usernames in `Routes.reservedNames` (the app's own first path segments, such as `settings`) get `/profile/<username>` instead. `Routes.profile` and `Routes.connections` pick the right form, and `router_test.dart` checks that every fixed first segment is reserved.
 - **Unknown paths** show a "This page doesn't exist" screen.
-- **Layout shell:** a `ShellRoute` puts `AppLayout` (`core/shared/widgets/app_layout.dart`) around the tabs and every page opened on top of them. Windows 900 px or wider (`isWideLayout`) get a sidebar that stays in place while pages change, with labels from 1200 px, next to a centered 680 px column (`ResponsivePage`). The splash screen, the auth screens and the media viewer sit outside the shell and fill the window.
+- **Layout shell:** a `ShellRoute` puts `AppLayout` (`core/shared/widgets/app_layout.dart`) around the tabs and every page opened on top of them. The splash screen, the auth screens and the media viewer sit outside the shell and fill the window. By window width:
+
+  | Width | Layout |
+  |---|---|
+  | below 600 px | the page fills the window; the tabs add a bottom bar and a drawer |
+  | 600 px (`wideLayoutWidth`, `isWideLayout`) | an 80 px icon-only sidebar, then the page |
+  | 750 px | the sidebar has labels (240 px) |
+  | 1024 px | the side panel (`TrendsPanel`, 290 to 350 px) after the page |
+
+  The page column is at most 600 px. The sidebar, the page and the panel are centered as one group, so extra width goes to the window's edges and never between the columns. The page column draws the lines on both sides.
 - **Sidebar:** tab items switch tabs with `go`, which also closes pages opened on top. Bookmarks, Profile and Settings open with `pushReplacement` when a page is already on top, so sidebar pages don't pile up, and with `push` otherwise. The highlighted item follows the router's current path.
+- **Side panel:** `TrendsPanel` (`features/search/presentation/widgets/`) shows a search box (`PanelSearchBox`, with a people dropdown), trending people (`/trending/people`) and trending hashtags (`/trending`). It hides the box on the search pages and the hashtags on the search tab, which lists them already. `TrendsCubit` is app-wide, so resizing doesn't reload it: it asks again only for lists that are missing, failed or older than five minutes, and reloads people when the signed-in user changes.
 - **Tabs:** a `StatefulShellRoute` inside the shell holds Home, Search, Notifications and Collections. On narrow windows `MainNavigationScreen` adds the bottom bar, the drawer and the new-post button. On wide windows the sidebar replaces all three.
 - **Top-left corner:** pages opened on top of the tabs use `AppBackButton`. It goes back, or to the home feed when there's nothing to go back to (after a refresh or from a shared link). Tab pages show the drawer avatar on narrow windows and nothing on wide ones (`tabBarLeading`).
 
@@ -83,6 +93,7 @@ Two app-wide cubits keep data consistent across screens.
 - A second tap while a request is pending is ignored.
 - It also tracks deleted posts (lists hide them), posts that can't be loaded (quoted posts show "This post isn't available"), and `createdCount`, which tells the home feed to reload after you publish.
 - After you publish, `replyAdded` and `quoteAdded` raise the counts on the target post. Private quotes aren't counted, matching the server's `quote_count`.
+- **Reply bar to editor:** expanding the reply bar passes its text and media to `/compose` as a `ComposeDraft` in `extra`. When the editor closes, the reply was either posted or discarded, so the bar empties either way. A browser refresh of the editor drops `extra`, so it starts empty.
 
 **`UserRelationsCubit`** (`features/domains/user/cubit/`)
 - Holds follow and block state by user id, plus a follower-count delta.
@@ -106,8 +117,9 @@ Both stores report errors and confirmations on streams that `main.dart` shows as
 - Photos and videos come from `image_picker`. Camera capture uses the system camera on phones and the webcam (`camera`) on the web.
 - Files are checked against the backend limits before upload: JPEG, PNG, WebP or GIF up to 5 MB; MP4 up to 19 MB; profile pictures up to 2 MB.
 - Previews use `Image.memory`. Nothing uses `dart:io`, so all of it works in Chrome.
-- Post videos use `video_player`. The player is created on the first tap, starts muted, and is disposed with the widget.
-- A playing video pauses when less than half of it is on screen (`visibility_detector`), and when its page is covered or its tab is hidden: navigators and the tab shell turn `TickerMode` off for those subtrees. It resumes when it's back, unless the viewer paused it.
+- Post videos use `video_player` through a `VideoSession` (`core/shared/widgets/post_card/video_session.dart`), one per video URL. It starts on the first tap, muted and without looping, and is shared by every `PostVideoPlayer` of that URL, so a video started in the feed keeps playing on the post's page and back.
+- A player is in view while at least half of it is on screen (`visibility_detector`) and its page is visible: navigators and the tab shell turn `TickerMode` off for covered pages and hidden tabs. The most recent player in view shows the picture. When none is, the session ends: the video stops, is released, and every player shows its poster again.
+- The picture moves between players with a `GlobalKey`, so Flutter moves the existing view instead of building a new one, and on the web the same `<video>` element keeps playing without reloading. It's wrapped in `ExcludeSemantics`: moving a view with its semantics nodes broke the web engine's accessibility tree.
 - Media marked sensitive is blurred until tapped.
 
 ## Theme and layout

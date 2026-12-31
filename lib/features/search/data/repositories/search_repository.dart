@@ -31,6 +31,19 @@ class SearchRepository {
         .toList();
   }
 
+  /// Server maximum for `limit` on trending people.
+  static const maxTrendingPeople = 20;
+
+  /// People with the most activity this week, with `is_following`. Works for
+  /// guests; signed-in users don't get themselves or blocked accounts.
+  Future<List<UserSummary>> trendingPeople({int limit = 5}) async {
+    final response = await _api.get(
+      '/trending/people',
+      query: {'limit': limit.clamp(1, maxTrendingPeople)},
+    );
+    return response.dataList.map(UserSummary.fromMap).toList();
+  }
+
   /// Posts matching [query]. Needs a login.
   Future<List<PostModel>> searchPosts(
     String query, {

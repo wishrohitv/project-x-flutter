@@ -17,6 +17,7 @@ import '../../../../core/shared/widgets/post_card/quoted_post_card.dart';
 import '../../../../core/shared/widgets/state_views.dart';
 import '../../../../core/shared/widgets/user_avatar.dart';
 import '../../../domains/posts/cubit/post_store_cubit.dart';
+import '../../data/models/compose_draft.dart';
 import '../../data/models/compose_token.dart';
 import '../../data/repositories/compose_suggestions_repository.dart';
 import '../cubit/compose_post_cubit.dart';
@@ -33,6 +34,7 @@ class ComposePostScreen extends StatefulWidget {
     this.quoteId,
     this.editId,
     this.initialPost,
+    this.draft,
   });
 
   final int? replyToId;
@@ -41,6 +43,9 @@ class ComposePostScreen extends StatefulWidget {
 
   /// The post being replied to, quoted or edited, when the caller has it.
   final PostModel? initialPost;
+
+  /// Text and media from the reply bar, which opened this editor.
+  final ComposeDraft? draft;
 
   @override
   State<ComposePostScreen> createState() => _ComposePostScreenState();
@@ -75,8 +80,20 @@ class _ComposePostScreenState extends State<ComposePostScreen> {
     );
     _suggestions = ComposeSuggestionsCubit(ComposeSuggestionsRepository());
     _fillFromTarget(_compose.state.target);
+    _fillFromDraft(widget.draft);
     _controller.addListener(_onEdited);
     _compose.loadTarget();
+  }
+
+  /// Continues the reply started in the reply bar.
+  void _fillFromDraft(ComposeDraft? draft) {
+    if (draft == null || _mode == ComposeMode.edit) return;
+    _controller.value = TextEditingValue(
+      text: draft.text,
+      selection: TextSelection.collapsed(offset: draft.text.length),
+    );
+    final media = draft.media;
+    if (media != null) _compose.attachMedia(media);
   }
 
   @override
@@ -163,7 +180,11 @@ class _ComposePostScreenState extends State<ComposePostScreen> {
     final isEdit = _mode == ComposeMode.edit;
     final discard = await showConfirmDialog(
       context,
-      title: isEdit ? 'Discard your changes?' : 'Discard this post?',
+      title: switch (_mode) {
+        ComposeMode.edit => 'Discard your changes?',
+        ComposeMode.reply => 'Discard this reply?',
+        ComposeMode.post || ComposeMode.quote => 'Discard this post?',
+      },
       message: isEdit
           ? 'Your changes will be lost.'
           : "Your text and media won't be saved.",

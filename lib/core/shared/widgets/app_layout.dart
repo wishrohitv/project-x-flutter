@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:enefty_icons/enefty_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,48 +11,86 @@ import '../../cubits/app_user_cubit.dart';
 import '../../router/routes.dart';
 import 'dialogs/auth_bottom_sheet.dart';
 import 'dialogs/confirm_dialog.dart';
-import 'responsive_page.dart';
 import 'user_avatar.dart';
 
-/// Windows at least this wide get the persistent sidebar instead of the
-/// bottom bar and drawer.
-const double wideLayoutWidth = 900;
+/// From this window width the persistent sidebar replaces the bottom bar and
+/// the drawer. It shows icons only until [labeledSidebarLayoutWidth].
+const double wideLayoutWidth = 600;
 
-/// Windows at least this wide show sidebar labels; narrower wide windows get
-/// an icon-only sidebar.
-const double _extendedSidebarWidth = 1200;
+/// From this window width the sidebar shows labels.
+const double labeledSidebarLayoutWidth = 750;
+
+/// From this window width the side panel appears on the right.
+const double sidePanelLayoutWidth = 1024;
+
+/// Widest the page column gets.
+const double pageMaxWidth = 600;
+
+const double _compactSidebarWidth = 80;
+const double _labeledSidebarWidth = 240;
+const double _sidePanelMinWidth = 290;
+const double _sidePanelMaxWidth = 350;
 
 bool isWideLayout(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= wideLayoutWidth;
 
 /// Frame around every main screen (tabs, posts, profiles, settings).
 ///
-/// Wide windows get a sidebar that stays in place while pages change, and a
-/// centered column for the page. Narrow windows show the page as is; the tabs
-/// bring their own bottom bar and drawer.
+/// Below [wideLayoutWidth] the page fills the window; the tabs bring their
+/// own bottom bar and drawer. Wider windows put a sidebar that stays in place
+/// while pages change right next to the page column, and from
+/// [sidePanelLayoutWidth] the [sidePanel] after it. The three are centered as
+/// one group, so extra width goes to the window's edges, never between them.
 class AppLayout extends StatelessWidget {
-  const AppLayout({super.key, required this.child});
+  const AppLayout({super.key, required this.child, this.sidePanel});
 
   final Widget child;
 
+  /// Shown on the right from [sidePanelLayoutWidth], for example search and
+  /// trends.
+  final Widget? sidePanel;
+
   @override
   Widget build(BuildContext context) {
-    if (!isWideLayout(context)) return child;
-    final extended = MediaQuery.sizeOf(context).width >= _extendedSidebarWidth;
+    final width = MediaQuery.sizeOf(context).width;
+    if (width < wideLayoutWidth) return child;
+    final labeled = width >= labeledSidebarLayoutWidth;
+    final sidebarWidth = labeled ? _labeledSidebarWidth : _compactSidebarWidth;
+    final panel = width >= sidePanelLayoutWidth ? sidePanel : null;
+    // The panel starts at its narrowest and grows once the page column is
+    // at its widest.
+    final panelWidth = panel == null
+        ? 0.0
+        : (width - sidebarWidth - pageMaxWidth)
+              .clamp(_sidePanelMinWidth, _sidePanelMaxWidth)
+              .toDouble();
+    final pageWidth = math.min(pageMaxWidth, width - sidebarWidth - panelWidth);
+    final theme = Theme.of(context);
+    final edge = BorderSide(color: theme.dividerColor, width: 0.5);
     return Material(
-      color: Theme.of(context).scaffoldBackgroundColor,
+      color: theme.scaffoldBackgroundColor,
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Sidebar(extended: extended),
-          Expanded(
-            // A route's barrier hides the semantics of everything painted
-            // before it, up to the nearest container. Without this one,
-            // screen readers would lose the sidebar.
-            child: Semantics(
-              container: true,
-              child: ResponsivePage(child: child),
+          SizedBox(
+            width: sidebarWidth,
+            child: _Sidebar(extended: labeled),
+          ),
+          SizedBox(
+            width: pageWidth,
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: Border(left: edge, right: edge),
+              ),
+              // A route's barrier hides the semantics of everything painted
+              // before it, up to the nearest container. Without this one,
+              // screen readers would lose the sidebar.
+              child: Semantics(container: true, child: child),
             ),
           ),
+          if (panel != null) SizedBox(width: panelWidth, child: panel),
         ],
       ),
     );
@@ -180,7 +220,6 @@ class _Sidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final router = GoRouter.of(context);
     final user = context.select((AppUserCubit cubit) => cubit.user);
-    final theme = Theme.of(context);
     return ListenableBuilder(
       listenable: router.routerDelegate,
       builder: (context, _) {
@@ -190,13 +229,8 @@ class _Sidebar extends StatelessWidget {
         final alignment = extended
             ? CrossAxisAlignment.stretch
             : CrossAxisAlignment.center;
-        return Container(
-          width: extended ? 256 : 80,
-          decoration: BoxDecoration(
-            border: Border(
-              right: BorderSide(color: theme.dividerColor, width: 0.5),
-            ),
-          ),
+        // The page column draws the line between the sidebar and the page.
+        return SizedBox.expand(
           child: SafeArea(
             right: false,
             child: Padding(

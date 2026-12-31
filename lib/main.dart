@@ -25,6 +25,8 @@ import 'features/domains/posts/data/post_repository.dart';
 import 'features/domains/user/cubit/user_relations_cubit.dart';
 import 'features/domains/user/data/user_repository.dart';
 import 'features/navigation/presentation/bloc/navigation_bloc.dart';
+import 'features/search/data/repositories/search_repository.dart';
+import 'features/search/presentation/cubit/trends_cubit.dart';
 import 'features/notification/data/data_providers/notification_provider.dart';
 import 'features/notification/data/repository/notification_repository.dart';
 import 'features/notification/presentation/bloc/notification_bloc.dart';
@@ -95,6 +97,13 @@ class MemerIn extends StatelessWidget {
             ),
           ),
           BlocProvider(create: (_) => NavigationBloc()),
+          // Created when the side panel first appears on a wide window.
+          BlocProvider(
+            create: (context) => TrendsCubit(
+              repository: SearchRepository(),
+              appUser: context.read<AppUserCubit>(),
+            ),
+          ),
           BlocProvider(
             create: (context) =>
                 NotificationBloc(context.read<NotificationRepository>()),

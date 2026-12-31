@@ -127,6 +127,7 @@ All collection routes require auth and work only on your own collections. A coll
 | GET `/search` | required | `q`, `filter_by=post\|people\|all`, `limit` 1–10, `offset` | `post`: post items (public, not replies). `people`: `{user_id, username, name, profile_img_url, is_following}`. `all`: the suggestion list. |
 | GET `/search/suggestion` | none | `q` | Up to 20 `{user_id, username, name, profile_img_url}`. |
 | GET `/trending` | none | none | The 20 most used hashtags in public posts, as `[{word, occur}]` (words without `#`, lowercased). |
+| GET `/trending/people` | optional | `limit` 1–20 (default 5) | User list items (with `is_following`) for active, verified accounts, ranked by what they got from others in the last 7 days: new followers ×3, replies and quotes ×2, reposts ×2, likes on public posts ×1. Ties go to the most followed. Signed-in users don't get themselves or accounts blocked either way. 400 for a `limit` out of range. |
 | GET `/trending/<tag>/post` | optional | `limit` 1–10, `offset` | Public posts whose text or tags contain the tag. Send the tag without `#`. |
 
 ## Media
